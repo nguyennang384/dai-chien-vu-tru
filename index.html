@@ -1,0 +1,767 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Đại Chiến Vũ Trụ: Bố & Con</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@500;700&display=swap">
+<style>
+/* Layout: one-screen arcade. Race track on top, question in the middle, Bố's buttons on the left, Con's on the right. */
+:root {
+  color-scheme: dark;
+  --space: #0b1030;
+  --space-2: #151c4a;
+  --panel: #1c2560;
+  --ink: #eef1ff;
+  --muted: #9aa5d9;
+  --dad: #39c4ff;
+  --dad-deep: #0f5f8f;
+  --kid: #ffa53b;
+  --kid-deep: #9a4b05;
+  --good: #3ee08f;
+  --bad: #ff5d73;
+  --line: rgba(238, 241, 255, .16);
+  --display: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+  --body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  background: var(--space);
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 12%, #fff9 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 38% 72%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 64%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 22% 88%, #fff7 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 58% 40%, #fff5 50%, transparent 51%),
+    radial-gradient(ellipse at 80% -10%, #2a2f86 0%, transparent 55%),
+    radial-gradient(ellipse at 0% 110%, #3a1d5c 0%, transparent 50%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+button, input { font: inherit; color: inherit; }
+button { touch-action: manipulation; -webkit-user-select: none; user-select: none; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.screen { min-height: 100%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+
+/* ---------- Start ---------- */
+#start { display: grid; place-items: center; }
+.start-card { width: min(560px, 100%); display: grid; gap: 20px; text-align: center; }
+.logo { font-family: var(--display); font-weight: 800; line-height: .95; margin: 0; text-wrap: balance; font-size: clamp(2.4rem, 8vw, 4rem); letter-spacing: .5px; }
+.logo small { display: block; font-size: .42em; letter-spacing: 3px; color: var(--muted); font-weight: 600; margin-top: 8px; }
+.logo .d { color: var(--dad); } .logo .k { color: var(--kid); }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+.names label { display: grid; gap: 6px; font-weight: 700; font-size: .95rem; }
+.names .dad-l { color: var(--dad); } .names .kid-l { color: var(--kid); }
+.names input { width: 100%; min-width: 0; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--space-2); font-size: 1.15rem; font-weight: 700; }
+.names .dad-l input:focus { border-color: var(--dad); } .names .kid-l input:focus { border-color: var(--kid); }
+.play-btn { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2.2rem); padding: 14px 24px; border: 0; border-radius: 20px; background: linear-gradient(180deg, #ffd35c, var(--kid)); color: #3a1a00; box-shadow: 0 6px 0 var(--kid-deep), 0 12px 30px #ffa53b55; transition: transform .08s; }
+.play-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--kid-deep); }
+.sound-btn { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 2px solid var(--line); background: transparent; font-weight: 700; }
+.sound-btn[aria-pressed="false"] { color: var(--muted); }
+.keys-hint { color: var(--muted); font-size: .9rem; margin: 0; }
+kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); border-bottom-width: 3px; background: var(--space-2); font-family: var(--body); font-weight: 700; font-size: .85em; color: var(--ink); }
+
+/* ---------- Rules overlay ---------- */
+#rules { position: fixed; inset: 0; z-index: 20; background: rgba(8, 11, 36, .94); display: grid; place-items: center; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.rules-wrap { width: min(760px, 100%); display: grid; gap: 18px; text-align: center; }
+.rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rule { background: var(--panel); border-radius: 18px; padding: 14px 10px; display: grid; gap: 4px; align-content: start; }
+.rule .big { font-size: 2.2rem; line-height: 1.1; }
+.rule b { font-family: var(--display); font-size: 1.35rem; }
+.rule span { color: var(--muted); font-size: .9rem; }
+.rule.kid b { color: var(--kid); } .rule.dad b { color: var(--dad); } .rule.bad b { color: var(--bad); }
+.count321 { font-family: var(--display); font-weight: 800; font-size: 4.5rem; line-height: 1; color: #ffd35c; }
+@media (min-width: 640px) { .rules-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Play ---------- */
+#play { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; }
+.track { background: rgba(21, 28, 74, .85); border: 1px solid var(--line); border-radius: 16px; padding: 8px 10px; display: grid; gap: 6px; }
+.lane { display: grid; grid-template-columns: minmax(0, 6em) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.lane .who { font-weight: 700; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane.dad .who { color: var(--dad); } .lane.kid .who { color: var(--kid); }
+.lane .pts { font-family: var(--display); font-weight: 800; font-size: 1.15rem; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.road { position: relative; height: 34px; border-radius: 999px; background:
+  repeating-linear-gradient(90deg, transparent 0 calc(100% / 15 - 2px), rgba(238,241,255,.18) calc(100% / 15 - 2px) calc(100% / 15)),
+  rgba(11, 16, 48, .9); overflow: hidden; }
+.road::after { content: "🪐"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 22px; }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 999px; transition: width .8s cubic-bezier(.2, .9, .3, 1.2); }
+.lane.dad .fill { background: linear-gradient(90deg, transparent, #39c4ff55); }
+.lane.kid .fill { background: linear-gradient(90deg, transparent, #ffa53b55); }
+.rocket { position: absolute; top: 50%; left: 0; font-size: 24px; line-height: 1; transform: translate(0, -50%) rotate(45deg); transition: left .8s cubic-bezier(.2, .9, .3, 1.2); }
+
+.hud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.round-lbl { font-family: var(--display); font-weight: 800; font-size: 1.2rem; white-space: nowrap; }
+.timebar { height: 12px; border-radius: 999px; background: var(--space-2); overflow: hidden; }
+.timebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--good), #ffd35c); border-radius: inherit; transform-origin: left; }
+.timebar.hurry i { background: var(--bad); }
+.secs { font-family: var(--display); font-weight: 800; font-size: 1.6rem; min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.secs.hurry { color: var(--bad); }
+.mute-mini { border: 0; background: transparent; font-size: 1.3rem; padding: 0 4px; }
+
+.arena { min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "dad q kid"; }
+.qbox { grid-area: q; min-height: 0; background: var(--panel); border-radius: 22px; padding: 16px; display: grid; align-content: center; justify-items: center; gap: 10px; text-align: center; position: relative; overflow: hidden; }
+.qtag { font-size: .8rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.qtext { font-family: var(--display); font-weight: 800; line-height: 1.15; text-wrap: balance; font-size: clamp(1.5rem, 4.2vw, 2.8rem); margin: 0; }
+.qtext.long { font-size: clamp(1.15rem, 2.8vw, 1.9rem); }
+.qtext .slot { display: inline-block; min-width: 1.6em; border-radius: 10px; background: #ffd35c; color: #3a1a00; padding: 0 .2em; }
+.emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; font-size: clamp(1.6rem, 4.5vw, 2.6rem); line-height: 1.2; }
+.emoji-grid span { animation: pop .35s backwards; }
+.status { min-height: 1.6em; font-weight: 700; font-size: 1.1rem; }
+.status.good { color: var(--good); } .status.bad { color: var(--bad); }
+
+.side { min-height: 0; display: grid; grid-template-rows: auto repeat(3, minmax(56px, 1fr)); gap: 10px; border-radius: 22px; padding: 10px; position: relative; transition: box-shadow .2s; }
+.side.dad { grid-area: dad; background: linear-gradient(180deg, #123a6a, #0f2350); }
+.side.kid { grid-area: kid; background: linear-gradient(180deg, #6a3a12, #4a1f22); }
+.side h2 { margin: 0; font-family: var(--display); font-size: 1.15rem; display: flex; justify-content: space-between; gap: 6px; align-items: baseline; overflow: hidden; }
+.side h2 .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side.dad h2 { color: var(--dad); } .side.kid h2 { color: var(--kid); }
+.side h2 small { font-family: var(--body); font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.ans { position: relative; border: 0; border-radius: 18px; padding: 8px 10px; font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.1; color: #0b1030; display: grid; place-items: center; min-height: 56px; transition: transform .06s, filter .2s, background .15s; }
+.ans .t { overflow-wrap: anywhere; }
+.ans.small-txt { font-size: clamp(1.05rem, 3.6vw, 1.45rem); }
+.ans.emoji-opt { font-size: clamp(2rem, 6vw, 3.2rem); }
+.side.dad .ans { background: var(--dad); box-shadow: 0 5px 0 var(--dad-deep); }
+.side.kid .ans { background: var(--kid); box-shadow: 0 5px 0 var(--kid-deep); }
+.ans:active { transform: translateY(3px); }
+.ans kbd { position: absolute; top: 6px; left: 6px; font-size: .7rem; opacity: .85; }
+.ans.right { background: var(--good) !important; box-shadow: 0 0 0 4px #fff, 0 5px 0 #157a48 !important; }
+.ans.wrong { background: var(--bad) !important; }
+.ans.dim { filter: saturate(.25) brightness(.7); }
+.side.locked .ans { filter: grayscale(1) brightness(.55); }
+.side.locked { animation: shake .45s; }
+.lockmsg { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 22px; font-family: var(--display); font-weight: 800; font-size: 1.6rem; background: rgba(11, 16, 48, .55); pointer-events: none; }
+.side.win { box-shadow: 0 0 0 4px var(--good), 0 0 40px #3ee08f88; }
+.plus { position: absolute; left: 50%; top: 2px; transform: translate(-50%, 0); font-family: var(--display); font-weight: 800; font-size: 3rem; color: var(--good); text-shadow: 0 3px 0 #0b1030; animation: rise 1.2s forwards; pointer-events: none; }
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "q q" "dad kid"; }
+  .qbox { padding: 12px; }
+  .lane { grid-template-columns: minmax(0, 3.6em) minmax(0, 1fr) auto; }
+  .ans kbd { display: none; }
+  .emoji-grid { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .lane .who { font-size: .8rem; } .road { height: 26px; } .rocket { font-size: 18px; }
+  .side { grid-template-rows: auto repeat(3, minmax(44px, 1fr)); gap: 6px; }
+}
+
+/* ---------- Result ---------- */
+#result { display: grid; place-items: center; position: relative; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.result-card { position: relative; z-index: 2; width: min(640px, 100%); display: grid; gap: 18px; text-align: center; }
+.crown { font-size: 4rem; line-height: 1; }
+.winner { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+.finals { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.final { border-radius: 20px; padding: 14px 12px; display: grid; gap: 4px; text-align: center; }
+.final.dad { background: linear-gradient(180deg, #123a6a, #0f2350); }
+.final.kid { background: linear-gradient(180deg, #6a3a12, #4a1f22); }
+.final .nm { font-weight: 700; overflow-wrap: anywhere; }
+.final.dad .nm { color: var(--dad); } .final.kid .nm { color: var(--kid); }
+.final .sc { font-family: var(--display); font-weight: 800; font-size: 2.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.final .title { font-family: var(--display); font-weight: 800; font-size: 1.2rem; color: #ffd35c; margin-top: 6px; }
+.final .desc { font-size: .85rem; color: var(--muted); }
+.final .stat { font-size: .8rem; color: var(--muted); }
+.again { justify-self: center; }
+.link-btn { justify-self: center; border: 0; background: transparent; color: var(--muted); text-decoration: underline; font-weight: 700; padding: 6px; }
+
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes rise { from { opacity: 1; transform: translate(-50%, 0) scale(.8); } to { opacity: 0; transform: translate(-50%, -80px) scale(1.2); } }
+@keyframes pop { from { transform: scale(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .side.locked { animation: none; }
+  .rocket, .fill { transition-duration: .2s; }
+  .emoji-grid span { animation: none; }
+}
+</style>
+
+</head><body>
+<!-- START -->
+<section id="start" class="screen">
+  <div class="start-card">
+    <h1 class="logo">ĐẠI CHIẾN VŨ TRỤ<br><span class="d">BỐ</span> &amp; <span class="k">CON</span><small>🚀 10 VÒNG · 12 GIÂY MỖI VÒNG 🚀</small></h1>
+    <div class="names">
+      <label class="dad-l" for="dadName">Tên Bố
+        <input id="dadName" maxlength="12" value="Bố" autocomplete="off">
+      </label>
+      <label class="kid-l" for="kidName">Tên Con
+        <input id="kidName" maxlength="12" value="Con" autocomplete="off">
+      </label>
+    </div>
+    <button id="soundBtn" class="sound-btn" aria-pressed="true">🔊 Âm thanh: Bật</button>
+    <button id="playBtn" class="play-btn">CHƠI NGAY</button>
+    <p class="keys-hint">Bàn phím: Bố dùng <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · Con dùng <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd><br>Máy tính bảng: đặt giữa bàn, Bố chạm bên trái, Con chạm bên phải.</p>
+  </div>
+</section>
+
+<!-- RULES (3 seconds) -->
+<div id="rules" hidden>
+  <div class="rules-wrap">
+    <div class="rules-grid">
+      <div class="rule kid"><div class="big">🚀🚀</div><b>Con đúng +15</b><span>Bay 1,5 bậc</span></div>
+      <div class="rule dad"><div class="big">🚀</div><b>Bố đúng +10</b><span>Bay 1 bậc</span></div>
+      <div class="rule bad"><div class="big">❌🔒</div><b>Sai: khóa 1,5 giây</b><span>Đừng bấm bừa nhé!</span></div>
+      <div class="rule"><div class="big">⏱️⚡</div><b>12 giây</b><span>Ai đúng trước thắng vòng</span></div>
+    </div>
+    <div class="count321" id="count321">3</div>
+  </div>
+</div>
+
+<!-- PLAY -->
+<section id="play" class="screen" hidden>
+  <div class="track" aria-label="Đường đua vũ trụ">
+    <div class="lane dad"><span class="who" id="laneDadName">Bố</span><div class="road"><div class="fill" id="fillDad"></div><span class="rocket" id="rocketDad">🚀</span></div><span class="pts" id="ptsDad">0</span></div>
+    <div class="lane kid"><span class="who" id="laneKidName">Con</span><div class="road"><div class="fill" id="fillKid"></div><span class="rocket" id="rocketKid">🚀</span></div><span class="pts" id="ptsKid">0</span></div>
+  </div>
+  <div class="hud">
+    <span class="round-lbl" id="roundLbl">Vòng 1/10</span>
+    <div class="timebar" id="timebar"><i id="timefill"></i></div>
+    <span style="display:flex;align-items:center;gap:4px"><span class="secs" id="secs">12</span><button class="mute-mini" id="muteMini" aria-label="Bật/tắt âm thanh">🔊</button></span>
+  </div>
+  <div class="arena">
+    <div class="side dad" id="sideDad">
+      <h2><span class="nm" id="sideDadName">Bố</span><small>A · S · D</small></h2>
+      <button class="ans" data-p="dad" data-i="0"><kbd>A</kbd><span class="t"></span></button>
+      <button class="ans" data-p="dad" data-i="1"><kbd>S</kbd><span class="t"></span></button>
+      <button class="ans" data-p="dad" data-i="2"><kbd>D</kbd><span class="t"></span></button>
+    </div>
+    <div class="qbox" aria-live="polite">
+      <span class="qtag" id="qtag">Toán nhẩm</span>
+      <div id="qbody"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="side kid" id="sideKid">
+      <h2><span class="nm" id="sideKidName">Con</span><small>← · ↓ · →</small></h2>
+      <button class="ans" data-p="kid" data-i="0"><kbd>←</kbd><span class="t"></span></button>
+      <button class="ans" data-p="kid" data-i="1"><kbd>↓</kbd><span class="t"></span></button>
+      <button class="ans" data-p="kid" data-i="2"><kbd>→</kbd><span class="t"></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen" hidden>
+  <canvas id="fx"></canvas>
+  <div class="result-card">
+    <div class="crown" id="crown">🏆</div>
+    <h2 class="winner" id="winnerTxt">Con chiến thắng!</h2>
+    <div class="finals">
+      <div class="final dad"><span class="nm" id="fDadName">Bố</span><span class="sc" id="fDadScore">0</span><span class="stat" id="fDadStat"></span><span class="title" id="fDadTitle"></span><span class="desc" id="fDadDesc"></span></div>
+      <div class="final kid"><span class="nm" id="fKidName">Con</span><span class="sc" id="fKidScore">0</span><span class="stat" id="fKidStat"></span><span class="title" id="fKidTitle"></span><span class="desc" id="fKidDesc"></span></div>
+    </div>
+    <button class="play-btn again" id="againBtn">CHƠI LẠI VÁN MỚI</button>
+    <button class="link-btn" id="homeBtn">Đổi tên người chơi</button>
+  </div>
+</section>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= CONFIG ================= */
+const ROUNDS = 10;
+const ROUND_SECONDS = 12;
+const NEXT_DELAY = 1500;      // ms before next round after it is decided
+const LOCK_MS = 1500;         // wrong answer lock
+const POINTS = { kid: 15, dad: 10 };
+const TRACK_MAX = POINTS.kid * ROUNDS; // 150 points = finish line (15 steps of 10)
+
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ================= AUDIO (Web Audio API, offline) ================= */
+let actx = null;
+let soundOn = true;
+function ensureAudio() {
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      // iOS unlock: play a 1-sample silent buffer inside the gesture
+      const b = actx.createBuffer(1, 1, 22050);
+      const s = actx.createBufferSource(); s.buffer = b; s.connect(actx.destination); s.start(0);
+    }
+    if (actx.state === 'suspended' || actx.state === 'interrupted') actx.resume().catch(() => {});
+  } catch (e) { /* audio unavailable: game still works */ }
+  return actx;
+}
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) =>
+  document.addEventListener(ev, ensureAudio, { capture: true, passive: true }));
+
+function tone(freq, at, dur, type = 'sine', vol = 0.18, slideTo) {
+  const ctx = actx;
+  if (!soundOn || !ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime + at;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  click() { tone(660, 0, 0.06, 'square', 0.06); },
+  tick()  { tone(880, 0, 0.09, 'sine', 0.16); },
+  go()    { tone(1320, 0, 0.22, 'sine', 0.18); },
+  ting()  { tone(1318.5, 0, 0.14, 'triangle', 0.22); tone(1760, 0.1, 0.22, 'triangle', 0.22); },
+  wrong() { tone(392, 0, 0.16, 'sawtooth', 0.1); tone(294, 0.17, 0.26, 'sawtooth', 0.1); },
+  timeout() { tone(440, 0, 0.18, 'square', 0.08, 220); },
+  victory() {
+    const n = [523.25, 659.25, 783.99, 1046.5];
+    n.forEach((f, i) => tone(f, i * 0.13, 0.16, 'triangle', 0.2));
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => tone(f, 0.6, 0.9, 'triangle', 0.12));
+    tone(1318.5, 0.6, 0.9, 'sine', 0.1);
+  },
+};
+
+/* ================= QUESTION BANK ================= */
+// Each question: { key, cat: 'math'|'logic'|'reflex', tag, html, long?, answer, options[3], optType }
+function numOptions(ans, candidates) {
+  const opts = new Set([ans]);
+  for (const c of shuffle(candidates)) { if (opts.size >= 3) break; if (Number.isInteger(c) && c >= 0 && c !== ans) opts.add(c); }
+  let d = 1;
+  while (opts.size < 3) { if (!opts.has(ans + d)) opts.add(ans + d); else if (ans - d >= 0 && !opts.has(ans - d)) opts.add(ans - d); d++; }
+  return [...opts].map(String);
+}
+
+const MATH = {
+  add() { // addition with carrying, total <= 100
+    let a, b; do { a = rand(11, 79); b = rand(6, 49); } while (!((a % 10) + (b % 10) >= 10 && a + b <= 100));
+    const s = a + b;
+    return { key: `add:${a}+${b}`, tag: 'Toán nhẩm · Cộng có nhớ', html: `${a} + ${b} = <span class="slot">?</span>`, answer: String(s), options: numOptions(s, [s - 10, s + 10, s + 1, s - 1, s + 2]) };
+  },
+  sub() { // subtraction with borrowing
+    let a, b; do { a = rand(21, 99); b = rand(6, 59); } while (!((a % 10) < (b % 10) && a - b >= 1));
+    const d = a - b;
+    return { key: `sub:${a}-${b}`, tag: 'Toán nhẩm · Trừ có nhớ', html: `${a} − ${b} = <span class="slot">?</span>`, answer: String(d), options: numOptions(d, [d + 10, d - 10, d + 1, d - 1, d + 2]) };
+  },
+  mul() { // times tables 2-5
+    const a = rand(2, 5), b = rand(2, 10), p = a * b;
+    return { key: `mul:${a}x${b}`, tag: 'Toán nhẩm · Bảng nhân', html: `${a} × ${b} = <span class="slot">?</span>`, answer: String(p), options: numOptions(p, [p + a, p - a, a * (b + 1), p + 1, p - 1]) };
+  },
+  div() { // division tables 2-5
+    const a = rand(2, 5), b = rand(2, 10), p = a * b;
+    return { key: `div:${p}:${a}`, tag: 'Toán nhẩm · Bảng chia', html: `${p} : ${a} = <span class="slot">?</span>`, answer: String(b), options: numOptions(b, [b + 1, b - 1, b + 2, a]) };
+  },
+  missing() { // find the missing number
+    const kind = pick(['add', 'sub', 'mul']);
+    if (kind === 'add') {
+      const x = rand(8, 59), b = rand(8, 40), c = x + b;
+      return { key: `mis:?+${b}=${c}`, tag: 'Toán nhẩm · Tìm số còn thiếu', html: `<span class="slot">?</span> + ${b} = ${c}`, answer: String(x), options: numOptions(x, [x + 10, x - 10, x + 1, x - 1, c + b]) };
+    }
+    if (kind === 'sub') {
+      const a = rand(30, 99), x = rand(6, a - 5), c = a - x;
+      return { key: `mis:${a}-?=${c}`, tag: 'Toán nhẩm · Tìm số còn thiếu', html: `${a} − <span class="slot">?</span> = ${c}`, answer: String(x), options: numOptions(x, [x + 10, x - 10, x + 1, x - 1, a + c]) };
+    }
+    const a = rand(2, 5), x = rand(2, 10), c = a * x;
+    return { key: `mis:${a}x?=${c}`, tag: 'Toán nhẩm · Tìm số còn thiếu', html: `${a} × <span class="slot">?</span> = ${c}`, answer: String(x), options: numOptions(x, [x + 1, x - 1, x + 2, c - a]) };
+  },
+};
+const MATH_KINDS = Object.keys(MATH);
+
+// Đố mẹo: [câu hỏi, đáp án đúng, sai 1, sai 2]
+const RIDDLES = [
+  ['Con gì đầu dê, mình ốc?', 'Con dốc', 'Con dê', 'Con ốc'],
+  ['Cái gì của bạn nhưng người khác lại dùng nhiều hơn bạn?', 'Tên của bạn', 'Đôi dép', 'Cái bút'],
+  ['Đàn vịt: 1 con đi trước 2 con, 1 con đi sau 2 con, 1 con đi giữa 2 con. Đàn vịt có mấy con?', '3 con', '5 con', '6 con'],
+  ['Cái gì càng lau càng ướt?', 'Cái khăn lau', 'Cái bàn', 'Tấm kính'],
+  ['Tháng nào trong năm có 28 ngày?', 'Tất cả các tháng', 'Chỉ tháng 2', 'Tháng 12'],
+  ['Bố mẹ có 6 con trai, mỗi con trai có 1 em gái. Nhà đó có tất cả mấy người?', '9 người', '14 người', '8 người'],
+  ['Cái gì có cổ nhưng không có miệng?', 'Cái áo', 'Cái chai', 'Con hươu'],
+  ['Cái gì đen khi mua về, đỏ khi dùng và xám khi vứt đi?', 'Cục than', 'Quả ớt', 'Cái nồi'],
+  ['Con gì mang cả ngôi nhà trên lưng mà đi?', 'Ốc sên', 'Con voi', 'Lạc đà'],
+  ['Cái gì có răng mà không biết cắn?', 'Cái lược', 'Cá sấu', 'Cái kéo'],
+  ['Cái gì có bốn chân mà không biết đi?', 'Cái bàn', 'Con mèo', 'Con chó'],
+  ['Bằng cái vung, vùng xuống ao. Đào chẳng thấy, lấy chẳng được. Là cái gì?', 'Mặt trăng', 'Cái nồi', 'Con cá'],
+  ['Đang chạy đua, bạn vượt qua người đứng thứ 2. Bây giờ bạn đứng thứ mấy?', 'Thứ 2', 'Thứ 1', 'Thứ 3'],
+  ['1 kg sắt và 1 kg bông, cái nào nặng hơn?', 'Bằng nhau', 'Sắt nặng hơn', 'Bông nặng hơn'],
+  ['10 con chim đậu trên cành, chú thợ săn bắn rơi 1 con. Trên cành còn mấy con?', 'Không còn con nào', '9 con', '1 con'],
+  ['Cái gì đi thì nằm, đứng cũng nằm, nhưng nằm lại đứng?', 'Bàn chân', 'Cái giường', 'Con rắn'],
+  ['Có 3 quả táo, bạn lấy đi 2 quả. Bạn có mấy quả táo?', '2 quả', '1 quả', '3 quả'],
+  ['Cái gì luôn tăng lên mà không bao giờ giảm xuống?', 'Tuổi của bạn', 'Thang máy', 'Quả bóng bay'],
+  ['Hôm qua là thứ Hai thì ngày mai là thứ mấy?', 'Thứ Tư', 'Thứ Ba', 'Chủ Nhật'],
+  ['Một sợi dây có 2 đầu. 3 sợi dây như thế có tất cả mấy đầu?', '6 đầu', '3 đầu', '5 đầu'],
+];
+
+const PATTERN_POOL = ['🍎', '🍌', '⭐', '🌙', '🐶', '🐱', '🔴', '🔵', '🟢', '🟡', '🐟', '🌸'];
+const PATTERNS = { AB: [0, 1], ABB: [0, 1, 1], AAB: [0, 0, 1], ABC: [0, 1, 2] };
+function logicQuestion(used) {
+  const r = Math.random();
+  if (r < 0.55) {
+    const pool = RIDDLES.map((x, i) => i).filter((i) => !used.has(`rid:${i}`));
+    if (pool.length) {
+      const i = pick(pool), [q, a, w1, w2] = RIDDLES[i];
+      return { key: `rid:${i}`, tag: 'Đố vui · Đố mẹo', html: q, long: true, answer: a, options: [a, w1, w2] };
+    }
+  }
+  if (r < 0.8) { // emoji pattern
+    const name = pick(Object.keys(PATTERNS)), pat = PATTERNS[name];
+    const ems = shuffle(PATTERN_POOL);
+    const n = name === 'AB' ? 7 : name === 'ABC' ? 7 : 8;
+    const seq = []; for (let k = 0; k < n; k++) seq.push(ems[pat[k % pat.length]]);
+    const ans = ems[pat[n % pat.length]];
+    const inPattern = [...new Set(pat.map((x) => ems[x]))].filter((e) => e !== ans);
+    const opts = [ans, ...shuffle(inPattern)].slice(0, 2);
+    opts.push(ems[5]); // an emoji that is not in the pattern
+    return { key: `pat:${name}:${seq.join('')}`, tag: 'Logic · Quy luật hình', html: `${seq.join(' ')} <span class="slot">?</span>`, answer: ans, options: opts, optType: 'emoji' };
+  }
+  // number pattern
+  const asc = Math.random() < 0.65, step = asc ? pick([2, 3, 5, 10]) : pick([2, 5, 10]);
+  const start = asc ? rand(1, 20) : rand(step * 5, 60);
+  const seq = [0, 1, 2, 3].map((k) => start + (asc ? 1 : -1) * step * k);
+  const ans = start + (asc ? 1 : -1) * step * 4;
+  return { key: `num:${seq.join(',')}`, tag: 'Logic · Dãy số', html: `${seq.join(', ')}, <span class="slot">?</span>`, answer: String(ans), options: numOptions(ans, [ans + 1, ans - 1, ans + step, ans - step]) };
+}
+
+const REFLEX = [
+  ['🚀', 'Tên lửa'], ['🛸', 'Đĩa bay'], ['🪐', 'Hành tinh'], ['⭐', 'Ngôi sao'], ['🌙', 'Mặt trăng'],
+  ['☄️', 'Sao chổi'], ['🌍', 'Trái Đất'], ['👽', 'Người ngoài hành tinh'], ['🛰️', 'Vệ tinh'], ['☀️', 'Mặt trời'],
+];
+function reflexQuestion(used) {
+  const pool = REFLEX.filter(([e]) => !used.has(`ref:${e}`));
+  const [emo, name] = pick(pool.length ? pool : REFLEX);
+  const others = shuffle(REFLEX.filter(([e]) => e !== emo)).map(([e]) => e);
+  const grid = [emo, ...others, others[2], others[3]]; // 12 icons, target appears exactly once
+  const options = [emo, others[0], others[1]];
+  return {
+    key: `ref:${emo}`, tag: 'Phản xạ nhanh tay', answer: emo, options, optType: 'emoji', reflex: true,
+    html: `Tìm <b>${name}</b> ${emo}!<div class="emoji-grid">${shuffle(grid).map((e, i) => `<span style="animation-delay:${i * 30}ms">${e}</span>`).join('')}</div>`,
+  };
+}
+
+function buildRoundPlan() {
+  const cats = shuffle(['math', 'math', 'math', 'math', 'logic', 'logic', 'logic', 'reflex', 'reflex', 'reflex']);
+  return cats;
+}
+function makeQuestion(cat, used, mathIdx) {
+  for (let tries = 0; tries < 50; tries++) {
+    let q;
+    if (cat === 'math') q = MATH[MATH_KINDS[(mathIdx + tries) % MATH_KINDS.length]]();
+    else if (cat === 'logic') q = logicQuestion(used);
+    else q = reflexQuestion(used);
+    q.cat = cat;
+    if (!used.has(q.key) && validQuestion(q)) { used.add(q.key); return q; }
+  }
+  throw new Error('Không tạo được câu hỏi mới');
+}
+function validQuestion(q) {
+  return q.options.length === 3 && new Set(q.options).size === 3 && q.options.includes(q.answer);
+}
+
+/* ================= GAME STATE ================= */
+const timers = new Set();
+function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
+function clearTimers() { timers.forEach(clearTimeout); timers.clear(); cancelAnimationFrame(timerRaf); timerRaf = 0; }
+let timerRaf = 0;
+
+const names = { dad: 'Bố', kid: 'Con' };
+let G = null;
+function freshState() {
+  return {
+    phase: 'idle', // idle | rules | question | resolved | over
+    round: 0,
+    scores: { dad: 0, kid: 0 },
+    used: new Set(),
+    plan: buildRoundPlan(),
+    mathCount: 0,
+    q: null,
+    resolved: false,
+    roundToken: 0,
+    lockUntil: { dad: 0, kid: 0 },
+    stats: { dad: { correct: 0, wrong: 0, reflex: 0, math: 0, logic: 0 }, kid: { correct: 0, wrong: 0, reflex: 0, math: 0, logic: 0 } },
+    history: [],
+  };
+}
+
+const screens = { start: $('start'), play: $('play'), result: $('result') };
+function show(name) { Object.entries(screens).forEach(([k, el]) => { el.hidden = k !== name; }); }
+
+const btns = { dad: [...document.querySelectorAll('.ans[data-p="dad"]')], kid: [...document.querySelectorAll('.ans[data-p="kid"]')] };
+const sides = { dad: $('sideDad'), kid: $('sideKid') };
+
+function readNames() {
+  names.dad = ($('dadName').value || '').trim() || 'Bố';
+  names.kid = ($('kidName').value || '').trim() || 'Con';
+  ['laneDadName', 'sideDadName', 'fDadName'].forEach((id) => { $(id).textContent = names.dad; });
+  ['laneKidName', 'sideKidName', 'fKidName'].forEach((id) => { $(id).textContent = names.kid; });
+}
+
+function resetGame() {
+  clearTimers();
+  stopFx();
+  $('rules').hidden = true;
+  G = freshState();
+  // reset all visuals to initial state
+  renderTrack();
+  ['dad', 'kid'].forEach((p) => {
+    sides[p].classList.remove('locked', 'win');
+    sides[p].querySelectorAll('.lockmsg, .plus').forEach((n) => n.remove());
+    btns[p].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; b.disabled = false; });
+  });
+  $('status').textContent = ''; $('status').className = 'status';
+  $('qbody').innerHTML = ''; $('roundLbl').textContent = `Vòng 1/${ROUNDS}`;
+  setTimerUI(ROUND_SECONDS);
+}
+
+function startGame() {
+  readNames();
+  resetGame();
+  show('play');
+  G.phase = 'rules';
+  const rules = $('rules'); rules.hidden = false;
+  let n = 3; $('count321').textContent = n; sfx.tick();
+  const step = () => {
+    n--;
+    if (n > 0) { $('count321').textContent = n; sfx.tick(); later(step, 1000); }
+    else { rules.hidden = true; sfx.go(); nextRound(); }
+  };
+  later(step, 1000);
+}
+
+function nextRound() {
+  if (G.round >= ROUNDS) return endGame();
+  const cat = G.plan[G.round];
+  const q = makeQuestion(cat, G.used, G.mathCount);
+  if (cat === 'math') G.mathCount++;
+  G.round++;
+  G.q = q;
+  G.resolved = false;
+  G.phase = 'question';
+  G.roundToken++;
+  G.lockUntil = { dad: 0, kid: 0 };
+  // options: same order for both on knowledge questions, separate order on reflex so nobody copies
+  const base = shuffle(q.options);
+  q.optsFor = { dad: base, kid: q.reflex ? shuffle(q.options) : base };
+  renderQuestion();
+  startTimer(G.roundToken);
+}
+
+function renderQuestion() {
+  const q = G.q;
+  $('roundLbl').textContent = `Vòng ${G.round}/${ROUNDS}`;
+  $('qtag').textContent = q.tag;
+  $('qbody').innerHTML = `<p class="qtext${q.long ? ' long' : ''}">${q.html}</p>`;
+  $('status').textContent = ''; $('status').className = 'status';
+  ['dad', 'kid'].forEach((p) => {
+    sides[p].classList.remove('locked', 'win');
+    sides[p].querySelectorAll('.lockmsg, .plus').forEach((n) => n.remove());
+    const longest = Math.max(...q.optsFor[p].map((o) => o.length));
+    btns[p].forEach((b, i) => {
+      b.className = 'ans' + (q.optType === 'emoji' ? ' emoji-opt' : longest > 8 ? ' small-txt' : '');
+      b.querySelector('.t').textContent = q.optsFor[p][i];
+    });
+  });
+}
+
+function setTimerUI(sec) {
+  const s = Math.max(0, sec);
+  $('secs').textContent = Math.ceil(s);
+  $('timefill').style.transform = `scaleX(${s / ROUND_SECONDS})`;
+  const hurry = s <= 3 && s > 0;
+  $('secs').classList.toggle('hurry', hurry); $('timebar').classList.toggle('hurry', hurry);
+}
+function startTimer(token) {
+  const t0 = performance.now();
+  let lastWhole = ROUND_SECONDS;
+  setTimerUI(ROUND_SECONDS);
+  const frame = (now) => {
+    if (token !== G.roundToken || G.resolved) return;
+    const left = ROUND_SECONDS - (now - t0) / 1000;
+    setTimerUI(left);
+    const whole = Math.ceil(left);
+    if (whole !== lastWhole) { lastWhole = whole; if (whole <= 3 && whole > 0) sfx.tick(); }
+    if (left <= 0) { timeUp(token); return; }
+    timerRaf = requestAnimationFrame(frame);
+  };
+  timerRaf = requestAnimationFrame(frame);
+}
+
+function timeUp(token) {
+  if (token !== G.roundToken || G.resolved || G.phase !== 'question') return;
+  G.resolved = true; G.phase = 'resolved';
+  setTimerUI(0);
+  sfx.timeout();
+  G.history.push({ round: G.round, key: G.q.key, winner: null });
+  revealAnswer();
+  $('status').textContent = `⏰ Hết giờ! Đáp án: ${G.q.answer}`; $('status').className = 'status bad';
+  later(nextRound, NEXT_DELAY);
+}
+
+function revealAnswer() {
+  ['dad', 'kid'].forEach((p) => btns[p].forEach((b, i) => {
+    if (G.q.optsFor[p][i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim');
+  }));
+}
+
+/* The single entry point for every answer (touch, mouse, keyboard).
+   JS runs events one at a time, so the first correct answer sets G.resolved = true
+   before any other event is processed: the second press in the "same instant" is ignored. */
+function answer(p, idx) {
+  if (!G || G.phase !== 'question' || G.resolved) return;
+  const now = performance.now();
+  if (now < G.lockUntil[p]) return;
+  const chosen = G.q.optsFor[p][idx];
+  const btn = btns[p][idx];
+  if (chosen === G.q.answer) {
+    G.resolved = true; G.phase = 'resolved';
+    cancelAnimationFrame(timerRaf);
+    G.scores[p] += POINTS[p];
+    const st = G.stats[p]; st.correct++; st[G.q.cat]++;
+    G.history.push({ round: G.round, key: G.q.key, winner: p });
+    sfx.ting();
+    revealAnswer();
+    btn.classList.remove('dim'); btn.classList.add('right');
+    sides[p].classList.add('win');
+    const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = `+${POINTS[p]}`; sides[p].appendChild(plus);
+    $('status').textContent = `🎉 ${names[p]} trả lời đúng! +${POINTS[p]} điểm`; $('status').className = 'status good';
+    renderTrack();
+    later(nextRound, NEXT_DELAY);
+  } else {
+    G.stats[p].wrong++;
+    sfx.wrong();
+    G.lockUntil[p] = now + LOCK_MS;
+    const token = G.roundToken;
+    btn.classList.add('wrong');
+    const side = sides[p];
+    side.classList.remove('locked'); void side.offsetWidth; side.classList.add('locked');
+    side.querySelectorAll('.lockmsg').forEach((n) => n.remove());
+    const m = document.createElement('div'); m.className = 'lockmsg'; m.textContent = '🔒 1,5 giây'; side.appendChild(m);
+    later(() => {
+      if (token !== G.roundToken) return;
+      side.classList.remove('locked'); m.remove(); btn.classList.remove('wrong');
+    }, LOCK_MS);
+  }
+}
+
+function renderTrack() {
+  const pos = (s) => Math.min(s / TRACK_MAX, 1);
+  [['Dad', 'dad'], ['Kid', 'kid']].forEach(([K, p]) => {
+    const f = pos(G.scores[p]);
+    $('pts' + K).textContent = G.scores[p];
+    $('fill' + K).style.width = `${f * 100}%`;
+    $('rocket' + K).style.left = `calc(${f} * (100% - 52px))`;
+  });
+}
+
+/* ================= INPUT ================= */
+Object.values(btns).flat().forEach((b) => {
+  b.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault(); // no focus delay, no ghost click
+    answer(b.dataset.p, Number(b.dataset.i));
+  });
+  // keyboard activation (Tab + Enter/Space) produces a click with detail 0
+  b.addEventListener('click', (e) => { if (e.detail === 0) answer(b.dataset.p, Number(b.dataset.i)); });
+});
+const KEYMAP = { KeyA: ['dad', 0], KeyS: ['dad', 1], KeyD: ['dad', 2], ArrowLeft: ['kid', 0], ArrowDown: ['kid', 1], ArrowRight: ['kid', 2] };
+document.addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') startGame(); return; }
+  const m = KEYMAP[e.code];
+  if (!m || screens.play.hidden) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  answer(m[0], m[1]);
+});
+
+function setSound(on) {
+  soundOn = on;
+  const b = $('soundBtn'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
+  $('muteMini').textContent = on ? '🔊' : '🔇';
+  try { localStorage.setItem('spaceDuelSound', on ? '1' : '0'); } catch (e) {}
+}
+try { if (localStorage.getItem('spaceDuelSound') === '0') setSound(false); } catch (e) {}
+$('soundBtn').addEventListener('click', () => { setSound(!soundOn); sfx.click(); });
+$('muteMini').addEventListener('click', () => setSound(!soundOn));
+$('playBtn').addEventListener('click', () => { sfx.click(); startGame(); });
+$('againBtn').addEventListener('click', () => { sfx.click(); startGame(); });
+$('homeBtn').addEventListener('click', () => { resetGame(); show('start'); });
+
+/* ================= END ================= */
+function titles() {
+  const d = G.stats.dad, k = G.stats.kid;
+  const kid = k.correct >= 6 ? ['Siêu Trí Tuệ Nhí 🧠', 'Trả lời đúng hơn nửa số câu!']
+    : k.reflex >= 2 ? ['Tia Chớp Nhanh Tay ⚡', 'Mắt tinh, tay nhanh như tên lửa.']
+    : k.math >= 2 ? ['Thần Đồng Toán Nhẩm 🔢', 'Tính nhẩm siêu tốc.']
+    : ['Phi Hành Gia Dũng Cảm 🌟', 'Không bỏ cuộc đến vòng cuối.'];
+  const dad = d.correct >= 6 ? ['Thuyền Trưởng Thông Thái 🧭', 'Dẫn đường cả con tàu.']
+    : d.reflex >= 2 ? ['Ông Bố Siêu Phản Xạ 🦅', 'Nhanh tay không kém ai.']
+    : ['Ông Bố Kiên Nhẫn 🧘', 'Luôn nhường con tỏa sáng.'];
+  return { kid, dad };
+}
+function endGame() {
+  G.phase = 'over';
+  clearTimers();
+  const { dad, kid } = G.scores;
+  const t = titles();
+  $('fDadScore').textContent = dad; $('fKidScore').textContent = kid;
+  $('fDadStat').textContent = `${G.stats.dad.correct} câu đúng`; $('fKidStat').textContent = `${G.stats.kid.correct} câu đúng`;
+  $('fDadTitle').textContent = t.dad[0]; $('fDadDesc').textContent = t.dad[1];
+  $('fKidTitle').textContent = t.kid[0]; $('fKidDesc').textContent = t.kid[1];
+  if (kid > dad) { $('crown').textContent = '🏆'; $('winnerTxt').textContent = `${names.kid} chiến thắng!`; }
+  else if (dad > kid) { $('crown').textContent = '🏆'; $('winnerTxt').textContent = `${names.dad} chiến thắng!`; }
+  else { $('crown').textContent = '🤝'; $('winnerTxt').textContent = 'Hòa nhau! Cả hai cùng về đích'; }
+  show('result');
+  sfx.victory();
+  startFx();
+}
+
+/* ================= FIREWORKS + CONFETTI (canvas) ================= */
+const fx = $('fx'), fctx = fx.getContext('2d');
+let parts = [], fxRaf = 0, fxUntil = 0;
+const COLORS = ['#ffd35c', '#39c4ff', '#ffa53b', '#3ee08f', '#ff5d73', '#c79bff', '#ffffff'];
+function sizeFx() { const r = window.devicePixelRatio || 1; fx.width = innerWidth * r; fx.height = innerHeight * r; fctx.setTransform(r, 0, 0, r, 0, 0); }
+function burst(x, y) {
+  const n = matchMedia('(prefers-reduced-motion: reduce)').matches ? 20 : 60;
+  const c = pick(COLORS);
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, v = 2 + Math.random() * 4; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 60 + Math.random() * 30, c, r: 2.5, kind: 'spark' }); }
+}
+function confetti() {
+  for (let i = 0; i < 6; i++) parts.push({ x: Math.random() * innerWidth, y: -10, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 2, life: 400, c: pick(COLORS), r: 5 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, kind: 'conf' });
+}
+function startFx() {
+  sizeFx(); parts = []; fxUntil = performance.now() + 5000;
+  let nextBurst = 0;
+  const loop = (now) => {
+    fctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (now < fxUntil) { if (now > nextBurst) { burst(innerWidth * (.15 + Math.random() * .7), innerHeight * (.15 + Math.random() * .35)); nextBurst = now + 450; } confetti(); }
+    parts = parts.filter((p) => p.life > 0 && p.y < innerHeight + 20);
+    for (const p of parts) {
+      p.life--; p.x += p.vx; p.y += p.vy;
+      if (p.kind === 'spark') { p.vy += 0.06; p.vx *= .985; fctx.globalAlpha = Math.max(0, p.life / 90); fctx.fillStyle = p.c; fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, 7); fctx.fill(); }
+      else { p.rot += p.vr; fctx.globalAlpha = 1; fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.rot); fctx.fillStyle = p.c; fctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); fctx.restore(); }
+    }
+    fctx.globalAlpha = 1;
+    if (parts.length || now < fxUntil) fxRaf = requestAnimationFrame(loop); else fxRaf = 0;
+  };
+  fxRaf = requestAnimationFrame(loop);
+}
+function stopFx() { cancelAnimationFrame(fxRaf); fxRaf = 0; parts = []; fctx.clearRect(0, 0, fx.width, fx.height); }
+addEventListener('resize', () => { if (fxRaf) sizeFx(); });
+
+/* ================= BOOT ================= */
+G = freshState();
+renderTrack();
+show('start');
+
+// Read-only hooks for automated QA.
+window.__spaceDuel = {
+  state: () => G && { phase: G.phase, round: G.round, scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, history: G.history.slice(), q: G.q && { key: G.q.key, answer: G.q.answer, dad: G.q.optsFor.dad.slice(), kid: G.q.optsFor.kid.slice() } },
+  audioState: () => actx ? actx.state : 'none',
+  riddles: RIDDLES,
+  sample: (cat, n) => { const used = new Set(), out = []; for (let i = 0; i < n; i++) { const q = makeQuestion(cat, used, i); out.push({ key: q.key, answer: q.answer, options: q.options, html: q.html }); if (used.size > 15) used.clear(); } return out; },
+};
+})();
+</script>
+</body></html>
