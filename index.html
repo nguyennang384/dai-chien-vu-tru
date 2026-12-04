@@ -135,6 +135,12 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 .ans.dim { filter: saturate(.25) brightness(.7); }
 .side.locked .ans { filter: grayscale(1) brightness(.55); }
 .side.locked { animation: shake .45s; }
+.side.waiting .ans { filter: grayscale(1) brightness(.45); pointer-events: none; }
+.side.waiting::after { content: "⏳ Chờ lượt"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: 22px; font-family: var(--display); font-weight: 800; font-size: 1.4rem; color: var(--muted); background: rgba(11, 16, 48, .45); pointer-events: none; }
+.side.active { box-shadow: 0 0 0 3px #fff6; }
+.turn-call { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 4vw, 2.2rem); line-height: 1.1; animation: pop .3s; }
+.turn-call b { font-size: 1.6em; overflow-wrap: anywhere; }
+.turn-call.dad b { color: var(--dad); } .turn-call.kid b { color: var(--kid); }
 .lockmsg { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 22px; font-family: var(--display); font-weight: 800; font-size: 1.6rem; background: rgba(11, 16, 48, .55); pointer-events: none; }
 .side.win { box-shadow: 0 0 0 4px var(--good), 0 0 40px #3ee08f88; }
 .plus { position: absolute; left: 50%; top: 2px; transform: translate(-50%, 0); font-family: var(--display); font-weight: 800; font-size: 3rem; color: var(--good); text-shadow: 0 3px 0 #0b1030; animation: rise 1.2s forwards; pointer-events: none; }
@@ -184,7 +190,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 <!-- START -->
 <section id="start" class="screen">
   <div class="start-card">
-    <h1 class="logo">ĐẠI CHIẾN VŨ TRỤ<br><span class="d">BỐ</span> &amp; <span class="k">CON</span><small>🚀 10 VÒNG · 12 GIÂY MỖI VÒNG 🚀</small></h1>
+    <h1 class="logo">ĐẠI CHIẾN VŨ TRỤ<br><span class="d">BỐ</span> &amp; <span class="k">CON</span><small>🚀 10 VÒNG · CHƠI LẦN LƯỢT 🚀</small></h1>
     <div class="names">
       <label class="dad-l" for="dadName">Tên Bố
         <input id="dadName" maxlength="12" value="Bố" autocomplete="off">
@@ -195,7 +201,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
     </div>
     <button id="soundBtn" class="sound-btn" aria-pressed="true">🔊 Âm thanh: Bật</button>
     <button id="playBtn" class="play-btn">CHƠI NGAY</button>
-    <p class="keys-hint">Bàn phím: Bố dùng <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · Con dùng <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd><br>Máy tính bảng: đặt giữa bàn, Bố chạm bên trái, Con chạm bên phải.</p>
+    <p class="keys-hint">Mỗi vòng Bố trả lời trước, sau đó tới lượt Con.<br>Bàn phím: Bố dùng <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · Con dùng <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd><br>Máy tính bảng: đặt giữa bàn, Bố chạm bên trái, Con chạm bên phải.</p>
   </div>
 </section>
 
@@ -205,8 +211,8 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
     <div class="rules-grid">
       <div class="rule kid"><div class="big">🚀🚀</div><b>Con đúng +15</b><span>Bay 1,5 bậc</span></div>
       <div class="rule dad"><div class="big">🚀</div><b>Bố đúng +10</b><span>Bay 1 bậc</span></div>
-      <div class="rule bad"><div class="big">❌🔒</div><b>Sai: khóa 1,5 giây</b><span>Đừng bấm bừa nhé!</span></div>
-      <div class="rule"><div class="big">⏱️⚡</div><b>12 giây</b><span>Ai đúng trước thắng vòng</span></div>
+      <div class="rule"><div class="big">👨⏱️</div><b>Bố trước: 3 giây</b><span>Rồi tới Con: 12 giây</span></div>
+      <div class="rule bad"><div class="big">☝️❌</div><b>Chỉ bấm 1 lần</b><span>Sai là mất lượt</span></div>
     </div>
     <div class="count321" id="count321">3</div>
   </div>
@@ -265,13 +271,14 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 
 /* ================= CONFIG ================= */
 const ROUNDS = 10;
-const ROUND_SECONDS = 12;
-const NEXT_DELAY = 1500;      // ms before next round after it is decided
-const LOCK_MS = 1500;         // wrong answer lock
+const TURN_SECONDS = { dad: 3, kid: 12 }; // Bố answers first in 3 s, then Con in 12 s
+const INTRO_MS = 1000;        // "Lượt của ..." card before each turn's timer starts
+const NEXT_DELAY = 1500;      // ms before the next turn after one is decided
 const POINTS = { kid: 15, dad: 10 };
 const TRACK_MAX = POINTS.kid * ROUNDS; // 150 points = finish line (15 steps of 10)
 
 const $ = (id) => document.getElementById(id);
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -442,8 +449,8 @@ function reflexQuestion(used) {
 }
 
 function buildRoundPlan() {
-  const cats = shuffle(['math', 'math', 'math', 'math', 'logic', 'logic', 'logic', 'reflex', 'reflex', 'reflex']);
-  return cats;
+  // 20 turns (10 for Bố, 10 for Con): 8 math, 6 logic, 6 reflex
+  return shuffle([...Array(8).fill('math'), ...Array(6).fill('logic'), ...Array(6).fill('reflex')]);
 }
 function makeQuestion(cat, used, mathIdx) {
   for (let tries = 0; tries < 50; tries++) {
@@ -470,8 +477,10 @@ const names = { dad: 'Bố', kid: 'Con' };
 let G = null;
 function freshState() {
   return {
-    phase: 'idle', // idle | rules | question | resolved | over
+    phase: 'idle', // idle | rules | intro | question | resolved | over
     round: 0,
+    turnIdx: 0,
+    turn: null,
     scores: { dad: 0, kid: 0 },
     used: new Set(),
     plan: buildRoundPlan(),
@@ -479,8 +488,7 @@ function freshState() {
     q: null,
     resolved: false,
     roundToken: 0,
-    lockUntil: { dad: 0, kid: 0 },
-    stats: { dad: { correct: 0, wrong: 0, reflex: 0, math: 0, logic: 0 }, kid: { correct: 0, wrong: 0, reflex: 0, math: 0, logic: 0 } },
+    stats: { dad: { correct: 0, wrong: 0, missed: 0, reflex: 0, math: 0, logic: 0 }, kid: { correct: 0, wrong: 0, missed: 0, reflex: 0, math: 0, logic: 0 } },
     history: [],
   };
 }
@@ -506,13 +514,13 @@ function resetGame() {
   // reset all visuals to initial state
   renderTrack();
   ['dad', 'kid'].forEach((p) => {
-    sides[p].classList.remove('locked', 'win');
-    sides[p].querySelectorAll('.lockmsg, .plus').forEach((n) => n.remove());
+    sides[p].classList.remove('locked', 'win', 'waiting', 'active');
+    sides[p].querySelectorAll('.plus').forEach((n) => n.remove());
     btns[p].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; b.disabled = false; });
   });
   $('status').textContent = ''; $('status').className = 'status';
   $('qbody').innerHTML = ''; $('roundLbl').textContent = `Vòng 1/${ROUNDS}`;
-  setTimerUI(ROUND_SECONDS);
+  setTimerUI(TURN_SECONDS.dad, TURN_SECONDS.dad);
 }
 
 function startGame() {
@@ -525,124 +533,132 @@ function startGame() {
   const step = () => {
     n--;
     if (n > 0) { $('count321').textContent = n; sfx.tick(); later(step, 1000); }
-    else { rules.hidden = true; sfx.go(); nextRound(); }
+    else { rules.hidden = true; sfx.go(); nextTurn(); }
   };
   later(step, 1000);
 }
 
-function nextRound() {
-  if (G.round >= ROUNDS) return endGame();
-  const cat = G.plan[G.round];
+/* Turn-based flow: each round = Bố's turn (own question, 3 s) then Con's turn (own question, 12 s).
+   Only the player whose turn it is can answer, and only once per turn. */
+function nextTurn() {
+  if (G.turnIdx >= ROUNDS * 2) return endGame();
+  const turn = G.turnIdx % 2 === 0 ? 'dad' : 'kid';
+  const cat = G.plan[G.turnIdx];
   const q = makeQuestion(cat, G.used, G.mathCount);
   if (cat === 'math') G.mathCount++;
-  G.round++;
+  G.turnIdx++;
+  G.round = Math.ceil(G.turnIdx / 2);
+  G.turn = turn;
   G.q = q;
   G.resolved = false;
-  G.phase = 'question';
+  G.phase = 'intro';
   G.roundToken++;
-  G.lockUntil = { dad: 0, kid: 0 };
-  // options: same order for both on knowledge questions, separate order on reflex so nobody copies
-  const base = shuffle(q.options);
-  q.optsFor = { dad: base, kid: q.reflex ? shuffle(q.options) : base };
-  renderQuestion();
-  startTimer(G.roundToken);
+  q.opts = shuffle(q.options);
+  const token = G.roundToken;
+  renderIntro();
+  later(() => {
+    if (token !== G.roundToken) return;
+    G.phase = 'question';
+    renderQuestion();
+    startTimer(token, TURN_SECONDS[turn]);
+  }, INTRO_MS);
+}
+
+function renderIntro() {
+  const p = G.turn;
+  $('roundLbl').textContent = `Vòng ${G.round}/${ROUNDS}`;
+  $('qtag').textContent = p === 'dad' ? `Bố có ${TURN_SECONDS.dad} giây` : `Con có ${TURN_SECONDS.kid} giây`;
+  $('qbody').innerHTML = `<p class="turn-call ${p}">Lượt của<br><b>${escapeHtml(names[p])}</b></p>`;
+  $('status').textContent = ''; $('status').className = 'status';
+  setTimerUI(TURN_SECONDS[p], TURN_SECONDS[p]);
+  ['dad', 'kid'].forEach((s) => {
+    sides[s].classList.remove('locked', 'win');
+    sides[s].classList.toggle('waiting', s !== p);
+    sides[s].classList.toggle('active', s === p);
+    sides[s].querySelectorAll('.plus').forEach((n) => n.remove());
+    btns[s].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; });
+  });
+  sfx.click();
 }
 
 function renderQuestion() {
-  const q = G.q;
-  $('roundLbl').textContent = `Vòng ${G.round}/${ROUNDS}`;
-  $('qtag').textContent = q.tag;
+  const q = G.q, p = G.turn;
   $('qbody').innerHTML = `<p class="qtext${q.long ? ' long' : ''}">${q.html}</p>`;
-  $('status').textContent = ''; $('status').className = 'status';
-  ['dad', 'kid'].forEach((p) => {
-    sides[p].classList.remove('locked', 'win');
-    sides[p].querySelectorAll('.lockmsg, .plus').forEach((n) => n.remove());
-    const longest = Math.max(...q.optsFor[p].map((o) => o.length));
-    btns[p].forEach((b, i) => {
-      b.className = 'ans' + (q.optType === 'emoji' ? ' emoji-opt' : longest > 8 ? ' small-txt' : '');
-      b.querySelector('.t').textContent = q.optsFor[p][i];
-    });
+  $('qtag').textContent = q.tag;
+  const longest = Math.max(...q.opts.map((o) => o.length));
+  btns[p].forEach((b, i) => {
+    b.className = 'ans' + (q.optType === 'emoji' ? ' emoji-opt' : longest > 8 ? ' small-txt' : '');
+    b.querySelector('.t').textContent = q.opts[i];
   });
 }
 
-function setTimerUI(sec) {
+function setTimerUI(sec, total) {
   const s = Math.max(0, sec);
   $('secs').textContent = Math.ceil(s);
-  $('timefill').style.transform = `scaleX(${s / ROUND_SECONDS})`;
+  $('timefill').style.transform = `scaleX(${s / total})`;
   const hurry = s <= 3 && s > 0;
   $('secs').classList.toggle('hurry', hurry); $('timebar').classList.toggle('hurry', hurry);
 }
-function startTimer(token) {
+function startTimer(token, total) {
   const t0 = performance.now();
-  let lastWhole = ROUND_SECONDS;
-  setTimerUI(ROUND_SECONDS);
+  let lastWhole = total;
+  setTimerUI(total, total);
   const frame = (now) => {
     if (token !== G.roundToken || G.resolved) return;
-    const left = ROUND_SECONDS - (now - t0) / 1000;
-    setTimerUI(left);
+    const left = total - (now - t0) / 1000;
+    setTimerUI(left, total);
     const whole = Math.ceil(left);
     if (whole !== lastWhole) { lastWhole = whole; if (whole <= 3 && whole > 0) sfx.tick(); }
-    if (left <= 0) { timeUp(token); return; }
+    if (left <= 0) { timeUp(token, total); return; }
     timerRaf = requestAnimationFrame(frame);
   };
   timerRaf = requestAnimationFrame(frame);
 }
 
-function timeUp(token) {
+function timeUp(token, total) {
   if (token !== G.roundToken || G.resolved || G.phase !== 'question') return;
   G.resolved = true; G.phase = 'resolved';
-  setTimerUI(0);
+  setTimerUI(0, total);
   sfx.timeout();
-  G.history.push({ round: G.round, key: G.q.key, winner: null });
+  G.stats[G.turn].missed++;
+  G.history.push({ round: G.round, turn: G.turn, key: G.q.key, result: 'timeout' });
   revealAnswer();
   $('status').textContent = `⏰ Hết giờ! Đáp án: ${G.q.answer}`; $('status').className = 'status bad';
-  later(nextRound, NEXT_DELAY);
+  later(nextTurn, NEXT_DELAY);
 }
 
 function revealAnswer() {
-  ['dad', 'kid'].forEach((p) => btns[p].forEach((b, i) => {
-    if (G.q.optsFor[p][i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim');
-  }));
+  btns[G.turn].forEach((b, i) => { if (G.q.opts[i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim'); });
 }
 
-/* The single entry point for every answer (touch, mouse, keyboard).
-   JS runs events one at a time, so the first correct answer sets G.resolved = true
-   before any other event is processed: the second press in the "same instant" is ignored. */
+/* Single entry point for every answer (touch, mouse, keyboard).
+   Ignored unless it is this player's turn and the turn is still open; the first press closes the turn. */
 function answer(p, idx) {
-  if (!G || G.phase !== 'question' || G.resolved) return;
-  const now = performance.now();
-  if (now < G.lockUntil[p]) return;
-  const chosen = G.q.optsFor[p][idx];
+  if (!G || G.phase !== 'question' || G.resolved || p !== G.turn) return;
+  G.resolved = true; G.phase = 'resolved';
+  cancelAnimationFrame(timerRaf);
+  const chosen = G.q.opts[idx];
   const btn = btns[p][idx];
+  revealAnswer();
   if (chosen === G.q.answer) {
-    G.resolved = true; G.phase = 'resolved';
-    cancelAnimationFrame(timerRaf);
     G.scores[p] += POINTS[p];
     const st = G.stats[p]; st.correct++; st[G.q.cat]++;
-    G.history.push({ round: G.round, key: G.q.key, winner: p });
+    G.history.push({ round: G.round, turn: p, key: G.q.key, result: 'correct' });
     sfx.ting();
-    revealAnswer();
     btn.classList.remove('dim'); btn.classList.add('right');
     sides[p].classList.add('win');
     const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = `+${POINTS[p]}`; sides[p].appendChild(plus);
     $('status').textContent = `🎉 ${names[p]} trả lời đúng! +${POINTS[p]} điểm`; $('status').className = 'status good';
     renderTrack();
-    later(nextRound, NEXT_DELAY);
   } else {
     G.stats[p].wrong++;
+    G.history.push({ round: G.round, turn: p, key: G.q.key, result: 'wrong' });
     sfx.wrong();
-    G.lockUntil[p] = now + LOCK_MS;
-    const token = G.roundToken;
-    btn.classList.add('wrong');
-    const side = sides[p];
-    side.classList.remove('locked'); void side.offsetWidth; side.classList.add('locked');
-    side.querySelectorAll('.lockmsg').forEach((n) => n.remove());
-    const m = document.createElement('div'); m.className = 'lockmsg'; m.textContent = '🔒 1,5 giây'; side.appendChild(m);
-    later(() => {
-      if (token !== G.roundToken) return;
-      side.classList.remove('locked'); m.remove(); btn.classList.remove('wrong');
-    }, LOCK_MS);
+    btn.classList.remove('dim'); btn.classList.add('wrong');
+    const side = sides[p]; side.classList.remove('locked'); void side.offsetWidth; side.classList.add('locked');
+    $('status').textContent = `❌ Chưa đúng! Đáp án: ${G.q.answer}`; $('status').className = 'status bad';
   }
+  later(nextTurn, NEXT_DELAY);
 }
 
 function renderTrack() {
@@ -757,11 +773,12 @@ show('start');
 
 // Read-only hooks for automated QA.
 window.__spaceDuel = {
-  state: () => G && { phase: G.phase, round: G.round, scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, history: G.history.slice(), q: G.q && { key: G.q.key, answer: G.q.answer, dad: G.q.optsFor.dad.slice(), kid: G.q.optsFor.kid.slice() } },
+  state: () => G && { phase: G.phase, round: G.round, turn: G.turn, turnIdx: G.turnIdx, scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, history: G.history.slice(), q: G.q && G.q.opts && { key: G.q.key, answer: G.q.answer, opts: G.q.opts.slice() } },
   audioState: () => actx ? actx.state : 'none',
   riddles: RIDDLES,
   sample: (cat, n) => { const used = new Set(), out = []; for (let i = 0; i < n; i++) { const q = makeQuestion(cat, used, i); out.push({ key: q.key, answer: q.answer, options: q.options, html: q.html }); if (used.size > 15) used.clear(); } return out; },
 };
 })();
 </script>
+
 </body></html>
