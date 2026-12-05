@@ -59,6 +59,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-off
 .logo .d { color: var(--dad); } .logo .k { color: var(--kid); }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
 .field { display: grid; gap: 6px; font-weight: 700; font-size: .95rem; }
+.names .gift-l { grid-column: 1 / -1; }
+.names { align-items: end; }
 .field.dad-l { color: var(--dad); } .field.kid-l { color: var(--kid); } .field.gift-l { color: var(--gold); }
 .field input { width: 100%; min-width: 0; padding: 14px; border-radius: 14px; border: 2px solid var(--line); background: var(--space-2); font-size: 1.1rem; font-weight: 700; }
 .field input:focus { border-color: currentColor; }
@@ -193,7 +195,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 }
 
 /* ---------- Result ---------- */
-#result { display: grid; place-items: center; position: relative; }
+#result { display: grid; place-items: center; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .result-card { position: relative; z-index: 2; width: min(660px, 100%); display: grid; gap: 16px; text-align: center; }
 .crown { font-size: 4rem; line-height: 1; }
@@ -243,8 +245,8 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 .tf-ask { margin: 0; font-size: .9rem; color: var(--muted); font-weight: 700; }
 
 /* ---------- Stage 3: Bắn thiên thạch ---------- */
-.field { display: none; grid-area: field; position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); }
-#play[data-mode="ast"] .field { display: block; }
+.astfield { display: none; grid-area: field; position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); }
+#play[data-mode="ast"] .astfield { display: block; }
 #play[data-mode="ast"] .arena { grid-template-rows: auto minmax(200px, 1fr); grid-template-areas: "dad q kid" "dad field kid"; }
 #play[data-mode="ast"] .qbox { max-height: 40vh; }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
@@ -261,12 +263,12 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 .who-turn .dad { color: var(--dad); } .who-turn .kid { color: var(--kid); }
 .rock { --w: min(30%, 190px); position: absolute; top: 40px; width: var(--w); height: 110px; border: 0; padding: 0; background: transparent; color: #fff; }
 .rock[data-i="0"] { left: calc(16.67% - var(--w) / 2); } .rock[data-i="1"] { left: calc(50% - var(--w) / 2); } .rock[data-i="2"] { left: calc(83.33% - var(--w) / 2); }
-.field:not(.falling) .rock { visibility: hidden; }
-.field.falling .rock { animation: fall var(--dur, 10s) linear forwards; }
+.astfield:not(.falling) .rock { visibility: hidden; }
+.astfield.falling .rock { animation: fall var(--dur, 10s) linear forwards; }
 .rock[data-i="1"] { margin-top: 14px; } .rock[data-i="2"] { margin-top: 6px; }
 .rock { pointer-events: none; }
-.field.paused .rock { animation-play-state: paused; }
-.field.stopped .rock { animation-play-state: paused; }
+.astfield.paused .rock { animation-play-state: paused; }
+.astfield.stopped .rock { animation-play-state: paused; }
 @keyframes fall { from { top: 40px; } to { top: calc(100% - 110px - 70px); } }
 .rock::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 36%; height: 50px; transform: translateX(-50%); background: linear-gradient(to top, rgba(255, 140, 60, .55), transparent); border-radius: 50%; }
 .rock .blob { position: absolute; inset: 0; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: radial-gradient(circle at 30% 28%, #a3826b, #5e4334 58%, #3b2920); box-shadow: inset -8px -10px 0 rgba(0, 0, 0, .25), 0 0 0 3px rgba(255, 165, 59, .55); display: grid; place-items: center; padding: 8px 10px; }
@@ -283,7 +285,7 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 @keyframes boom { 40% { transform: scale(1.25); filter: brightness(2); } 100% { transform: scale(1.4); opacity: 0; } }
 .shooter { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%) rotate(-45deg); font-size: 46px; line-height: 1; transition: transform .2s; z-index: 2; }
 .laser { position: absolute; width: 6px; border-radius: 3px; background: linear-gradient(#fff, var(--gold)); transform-origin: bottom center; box-shadow: 0 0 12px var(--gold); }
-.field .plus { top: 40%; }
+.astfield .plus { top: 40%; }
 
 /* ---------- Stage 4: Chọn gói về đích ---------- */
 .ans.pack { font-size: clamp(1rem, 3vw, 1.5rem); line-height: 1.15; }
@@ -293,6 +295,115 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 .next-info .how { color: var(--ink); font-weight: 700; }
 .stage-call small { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .rock.boom .blob, .rock.boom::after { animation: none; } }
+
+/* =====================================================================
+   Fit-to-screen layer. Every screen is exactly one viewport tall and never scrolls.
+   Heights come from flex/grid fractions with min-height: 0, sizes from clamp() with vh/cq units,
+   and fitPlay()/fitCards() shrink text a little more only when a phone is too short.
+   ===================================================================== */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+.screen {
+  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
+  padding-top: max(clamp(6px, 1.4vh, 16px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(6px, 1.4vh, 16px), env(safe-area-inset-bottom, 0px));
+}
+.overlay {
+  height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+  padding-top: max(clamp(8px, 2vh, 16px), env(safe-area-inset-top, 0px));
+  padding-bottom: max(clamp(8px, 2vh, 16px), env(safe-area-inset-bottom, 0px));
+}
+.start-card, .ov-wrap, .result-card { transform-origin: center center; gap: clamp(6px, 1.8vh, 18px); }
+
+/* Start screen */
+.logo { font-size: clamp(1.7rem, min(8vw, 6.5vh), 4rem); }
+.field input { padding: clamp(7px, 1.4vh, 14px) 12px; font-size: clamp(.95rem, 2.2vh, 1.1rem); }
+.play-btn { font-size: clamp(1.2rem, min(6vw, 4.6vh), 2.1rem); padding: clamp(6px, 1.3vh, 12px) 24px; min-height: 48px; }
+.sound-btn { padding: clamp(5px, 1vh, 10px) 18px; }
+.stages-preview div { padding: clamp(4px, .9vh, 8px) 4px; }
+.stages-preview b { font-size: clamp(1.1rem, 3vh, 1.5rem); }
+
+/* Play screen: vertical flex, the arena takes whatever height is left */
+#play { display: flex; flex-direction: column; gap: clamp(4px, 1vh, 10px); }
+#play > .track, #play > .hud { flex: none; }
+#play > .arena { flex: 1 1 0; min-height: 0; gap: clamp(6px, 1.2vh, 12px); grid-template-rows: minmax(0, 1fr); }
+.track { padding: clamp(4px, .8vh, 8px) 10px; gap: clamp(3px, .6vh, 6px); }
+.road { height: clamp(18px, 3.2vh, 32px); }
+.rocket { font-size: clamp(14px, 2.4vh, 22px); }
+.road::after { font-size: clamp(14px, 2.3vh, 21px); }
+.lane .who { font-size: clamp(.75rem, 1.8vh, .9rem); }
+.lane .pts { font-size: clamp(.9rem, 2.2vh, 1.15rem); }
+.round-lbl { font-size: clamp(.85rem, 2.1vh, 1.05rem); }
+.secs { font-size: clamp(1.1rem, 3.2vh, 1.6rem); }
+
+.qbox { --k: 1; container-type: size; overflow: hidden; max-height: none; padding: clamp(6px, 1.4vh, 14px); gap: clamp(2px, .9vh, 8px); }
+.qtag { font-size: clamp(.62rem, 1.6vh, .78rem); }
+.qtext { font-size: calc(var(--k) * clamp(1rem, 12cqh, 2.6rem)); }
+.qtext.long { font-size: calc(var(--k) * clamp(.85rem, 8cqh, 1.8rem)); }
+.qimg svg { height: calc(var(--k) * min(180px, 38cqh)); }
+.qimg .bigemo { font-size: calc(var(--k) * min(4.6rem, 24cqh)); }
+.emoji-grid { font-size: calc(var(--k) * min(2.3rem, 9cqh, 6.5cqw)); }
+.note { font-size: calc(var(--k) * min(1.3rem, 7cqh)); padding: .4em .6em; }
+.turn-call { font-size: calc(var(--k) * clamp(1rem, 9cqh, 2.1rem)); }
+.status { font-size: clamp(.8rem, 6cqh, 1.05rem); min-height: 1.3em; }
+.tf-ask, .choose-help { font-size: calc(var(--k) * clamp(.75rem, 6cqh, 1rem)); }
+
+.side { grid-template-rows: auto repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1vh, 10px); padding: clamp(6px, 1vh, 10px); min-height: 0; }
+.side h2 { font-size: clamp(.85rem, 2.2vh, 1.1rem); }
+.help { font-size: clamp(.68rem, 1.6vh, .8rem); padding: 1px 8px; }
+.ans { min-height: 0; overflow: hidden; padding: 4px 8px; }
+.ans .t { display: block; max-width: 100%; }
+#play[data-mode="tf"] .side { grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
+
+/* Phones held upright: question on top, Bố and Con side by side below, same size */
+@media (max-aspect-ratio: 1/1) {
+  #play > .arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) clamp(170px, 44%, 380px); grid-template-areas: "q q" "dad kid"; }
+  #play[data-mode="ast"] > .arena { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) clamp(184px, 40%, 300px); grid-template-areas: "q q" "field field" "dad kid"; }
+  #play[data-mode="ast"] .side { grid-template-rows: auto repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1vh, 8px); }
+  #play[data-mode="ast"] .ans { font-size: clamp(1rem, 5vw, 1.6rem); }
+}
+/* Landscape and tablets: Bố | question | Con */
+@media (min-aspect-ratio: 1/1) {
+  #play > .arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "dad q kid"; }
+  #play[data-mode="ast"] > .arena { grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-areas: "dad q kid" "dad field kid"; }
+  .lane { grid-template-columns: minmax(0, 6em) minmax(0, 1fr) auto; }
+}
+#play[data-mode="ast"] .qbox { max-height: none; }
+
+/* Asteroid field scales with its own height */
+.astfield { container-type: size; --rh: clamp(38px, 32cqh, 110px); --sh: clamp(34px, 26cqh, 70px); --t0: clamp(18px, 12cqh, 40px); }
+.rock { height: var(--rh); top: var(--t0); }
+.rock[data-i="1"] { margin-top: 4px; } .rock[data-i="2"] { margin-top: 2px; }
+@keyframes fall { from { top: var(--t0); } to { top: calc(100% - var(--rh) - var(--sh)); } }
+.rock .t { font-size: calc(var(--rh) * .2); }
+.rock.small-txt .t { font-size: calc(var(--rh) * .13); }
+.rock.emoji-opt .t { font-size: calc(var(--rh) * .4); }
+.rock::before { height: calc(var(--rh) * .45); }
+.shooter { font-size: calc(var(--sh) * .66); bottom: 4px; }
+.who-turn { font-size: clamp(.72rem, 7cqh, .95rem); }
+@container (max-height: 150px) { .field-top { display: none; } }
+
+/* Gift screen and results */
+.gift .ge { font-size: clamp(1.8rem, 6.5vh, 3.2rem); }
+.brk-title { font-size: clamp(1.3rem, min(6vw, 5.5vh), 2.8rem); }
+.brk-card, .final { padding: clamp(6px, 1.4vh, 14px) 10px; gap: clamp(2px, .6vh, 6px); }
+.next-info { padding: clamp(6px, 1.2vh, 12px); }
+.count321 { font-size: clamp(2.4rem, 10vh, 4.5rem); }
+.rule { padding: clamp(6px, 1.4vh, 14px) 8px; }
+.rule .big { font-size: clamp(1.3rem, 4vh, 2rem); }
+.crown { font-size: clamp(2rem, 8vh, 4rem); }
+.winner { font-size: clamp(1.5rem, min(7vw, 6vh), 3.1rem); }
+.final .sc { font-size: clamp(1.5rem, 5vh, 2.4rem); }
+.shelf { font-size: clamp(1.1rem, 3.6vh, 1.9rem); }
+.wish-final { font-size: clamp(.82rem, 2vh, 1rem); }
+
+/* Short screens (phones in landscape): drop the extras so the main content stays big */
+@media (max-height: 520px) {
+  .stages-preview, .keys-hint, .crown, .brk-sub, .wish { display: none; }
+  .names { grid-template-columns: 1fr 1fr 1fr; }
+  .names .gift-l { grid-column: auto; }
+  .rules-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rule span { display: none; }
+}
 </style>
 
 </head><body>
@@ -307,10 +418,10 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
       <label class="field kid-l" for="kidName">Tên Con
         <input id="kidName" maxlength="12" value="Con" autocomplete="off">
       </label>
-    </div>
-    <label class="field gift-l" for="realGift" style="text-align:left">🎁 Phần thưởng thật cho người thắng
+      <label class="field gift-l" for="realGift">🎁 Phần thưởng cho người thắng
       <input id="realGift" maxlength="40" value="Một cây kem 🍦" autocomplete="off">
     </label>
+    </div>
     <div class="stages-preview" id="stagesPreview"></div>
     <button id="soundBtn" class="sound-btn" aria-pressed="true">🔊 Âm thanh: Bật</button>
     <button id="playBtn" class="play-btn">CHƠI NGAY</button>
@@ -375,7 +486,7 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
       <button class="ans" data-p="kid" data-i="1"><kbd>↓</kbd><span class="t"></span></button>
       <button class="ans" data-p="kid" data-i="2"><kbd>→</kbd><span class="t"></span></button>
     </div>
-    <div class="field" id="field">
+    <div class="astfield" id="field">
       <div class="field-top"><span class="who-turn" id="whoTurn"></span></div>
       <div class="rock" data-i="0" aria-hidden="true"><span class="blob"><span class="t"></span></span><kbd>A</kbd></div>
       <div class="rock" data-i="1" aria-hidden="true"><span class="blob"><span class="t"></span></span><kbd>S</kbd></div>
@@ -877,7 +988,7 @@ function freshState() {
 }
 
 const screens = { start: $('start'), play: $('play'), result: $('result') };
-function show(name) { Object.entries(screens).forEach(([k, el]) => { el.hidden = k !== name; }); }
+function show(name) { Object.entries(screens).forEach(([k, el]) => { el.hidden = k !== name; }); if (typeof fitAll === 'function') fitAll(); }
 const btns = { dad: [...document.querySelectorAll('.ans[data-p="dad"]')], kid: [...document.querySelectorAll('.ans[data-p="kid"]')] };
 const sides = { dad: $('sideDad'), kid: $('sideKid') };
 const helpBtns = { dad: $('helpDad'), kid: $('helpKid') };
@@ -933,7 +1044,7 @@ function startGame() {
   setStageLook(0);
   show('play');
   G.phase = 'rules';
-  const rules = $('rules'); rules.hidden = false;
+  const rules = $('rules'); rules.hidden = false; fitCards();
   let n = 3; $('count321').textContent = n; sfx.tick();
   const step = () => {
     n--;
@@ -1007,6 +1118,7 @@ function renderIntro(first) {
   $('whoTurn').innerHTML = `Lượt của <b class="${p}">${escapeHtml(names[p])}</b> · bấm nút bên mình để bắn`;
   updateHelpBtns();
   if (first) sfx.gift(); else sfx.click();
+  fitPlay();
 }
 
 function optClass(q) {
@@ -1027,6 +1139,7 @@ function renderQuestion() {
     field.classList.remove('falling', 'stopped'); void field.offsetWidth; field.classList.add('falling');
   }
   updateHelpBtns();
+  fitPlay();
 }
 
 function renderTF() {
@@ -1037,6 +1150,7 @@ function renderTF() {
   btns[p][0].className = 'ans'; btns[p][0].querySelector('.t').textContent = '✅ Đúng';
   btns[p][1].className = 'ans'; btns[p][1].querySelector('.t').textContent = '❌ Sai';
   $('status').textContent = ''; $('status').className = 'status';
+  fitPlay();
 }
 
 function renderChoose() {
@@ -1050,6 +1164,7 @@ function renderChoose() {
     b.className = 'ans pack' + (pk.star && G.starUsed[p] ? ' cut' : '');
     b.querySelector('.t').innerHTML = `${pk.label}<small>${pk.star && G.starUsed[p] ? 'Đã dùng' : `+${base * pk.mult} điểm`}</small>`;
   });
+  fitPlay();
 }
 function choosePack(idx) {
   const p = G.turn, pk = PACKS[idx];
@@ -1142,7 +1257,7 @@ function addPoints(p, pts) {
   renderTrack();
 }
 function shake(el) { el.classList.remove('locked'); void el.offsetWidth; el.classList.add('locked'); }
-function setStatus(text, good) { $('status').textContent = text; $('status').className = `status ${good ? 'good' : 'bad'}`; }
+function setStatus(text, good) { $('status').textContent = text; $('status').className = `status ${good ? 'good' : 'bad'}`; fitBox(); }
 
 function timeUp(token, total) {
   if (token !== G.roundToken || G.resolved) return;
@@ -1289,6 +1404,7 @@ function showStageBreak(stage) {
   setStageLook(stage + 1);
   clearBoard();
   $('stageBreak').hidden = false;
+  fitCards();
   sfx.gift();
   $('continueBtn').focus({ preventScroll: true });
 }
@@ -1387,6 +1503,46 @@ function endGame() {
   sfx.victory();
   startFx();
 }
+
+
+/* ================= FIT TO SCREEN ================= */
+/* Shrink the question box text step by step until it fits, never below 55%. */
+function fitBox() {
+  const q = document.querySelector('.qbox');
+  if (!q || screens.play.hidden) return;
+  let k = 1; q.style.setProperty('--k', '1');
+  for (let i = 0; i < 6 && q.scrollHeight > q.clientHeight + 1; i++) { k *= 0.9; q.style.setProperty('--k', k.toFixed(3)); }
+}
+/* Shrink one answer button's text until it fits inside the button. */
+function fitBtn(b) {
+  b.style.fontSize = '';
+  const t = b.querySelector('.t');
+  if (!t || !t.textContent || !b.clientHeight) return;
+  let fs = parseFloat(getComputedStyle(b).fontSize);
+  for (let i = 0; i < 10 && (t.scrollHeight > b.clientHeight - 4 || t.scrollWidth > b.clientWidth - 6); i++) { fs *= 0.9; b.style.fontSize = `${fs.toFixed(1)}px`; }
+}
+function fitPlay() { if (screens.play.hidden) return; document.querySelectorAll('.side .ans').forEach(fitBtn); fitBox(); }
+/* Start, overlays and results: scale the whole card down if a very short screen still cannot hold it. */
+function fitCard(card) {
+  if (!card || !card.offsetParent) return;
+  card.style.transform = ''; card.style.transformOrigin = '';
+  const host = card.parentElement, cs = getComputedStyle(host);
+  const h = host.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const w = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const ch = card.scrollHeight, s = Math.min(1, (h - 6) / ch, w / card.offsetWidth);
+  if (s >= 1) return;
+  // Scale from the card's top edge, then move it so it sits centred in the space it has.
+  const top0 = card.getBoundingClientRect().top, hostTop = host.getBoundingClientRect().top + parseFloat(cs.paddingTop);
+  const dy = hostTop + (h - ch * s) / 2 - top0;
+  card.style.transformOrigin = 'top center';
+  card.style.transform = `translateY(${dy.toFixed(1)}px) scale(${s.toFixed(3)})`;
+}
+function fitCards() { document.querySelectorAll('.start-card, .ov-wrap, .result-card').forEach(fitCard); }
+let fitQueued = 0;
+function fitAll() { if (fitQueued) return; fitQueued = requestAnimationFrame(() => { fitQueued = 0; fitCards(); fitPlay(); }); }
+addEventListener('resize', fitAll);
+addEventListener('orientationchange', fitAll);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
 
 /* ================= FIREWORKS + CONFETTI (canvas) ================= */
 const fx = $('fx'), fctx = fx.getContext('2d');
