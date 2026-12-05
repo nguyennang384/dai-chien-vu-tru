@@ -245,9 +245,16 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 /* ---------- Stage 3: Bắn thiên thạch ---------- */
 .field { display: none; grid-area: field; position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); }
 #play[data-mode="ast"] .field { display: block; }
-#play[data-mode="ast"] .side { display: none; }
-#play[data-mode="ast"] .arena { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(230px, 1fr); grid-template-areas: "q" "field"; }
+#play[data-mode="ast"] .arena { grid-template-rows: auto minmax(200px, 1fr); grid-template-areas: "dad q kid" "dad field kid"; }
 #play[data-mode="ast"] .qbox { max-height: 40vh; }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  #play[data-mode="ast"] .arena { grid-template-rows: auto minmax(150px, 1fr) auto; grid-template-areas: "q q" "field field" "dad kid"; }
+  #play[data-mode="ast"] .qbox { max-height: 30vh; }
+  #play[data-mode="ast"] .side { grid-template-rows: auto repeat(3, 50px); gap: 6px; }
+  #play[data-mode="ast"] .ans { min-height: 0; font-size: 1.1rem; }
+  #play[data-mode="ast"] .ans.small-txt { font-size: .85rem; }
+  #play[data-mode="ast"] .ans.emoji-opt { font-size: 1.6rem; }
+}
 .field-top { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 3; pointer-events: none; }
 .field-top .help { pointer-events: auto; }
 .who-turn { font-weight: 700; font-size: .95rem; }
@@ -256,7 +263,9 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
 .rock[data-i="0"] { left: calc(16.67% - var(--w) / 2); } .rock[data-i="1"] { left: calc(50% - var(--w) / 2); } .rock[data-i="2"] { left: calc(83.33% - var(--w) / 2); }
 .field:not(.falling) .rock { visibility: hidden; }
 .field.falling .rock { animation: fall var(--dur, 10s) linear forwards; }
-.field.falling .rock[data-i="1"] { animation-delay: -.6s; } .field.falling .rock[data-i="2"] { animation-delay: -.25s; }
+.rock[data-i="1"] { margin-top: 14px; } .rock[data-i="2"] { margin-top: 6px; }
+.rock { pointer-events: none; }
+.field.paused .rock { animation-play-state: paused; }
 .field.stopped .rock { animation-play-state: paused; }
 @keyframes fall { from { top: 40px; } to { top: calc(100% - 110px - 70px); } }
 .rock::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 36%; height: 50px; transform: translateX(-50%); background: linear-gradient(to top, rgba(255, 140, 60, .55), transparent); border-radius: 50%; }
@@ -367,10 +376,10 @@ body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
       <button class="ans" data-p="kid" data-i="2"><kbd>→</kbd><span class="t"></span></button>
     </div>
     <div class="field" id="field">
-      <div class="field-top"><span class="who-turn" id="whoTurn"></span><button class="help" id="helpField" title="Bỏ 1 đáp án sai">✂️ Bỏ 1</button></div>
-      <button class="rock" data-i="0"><span class="blob"><span class="t"></span></span><kbd>A</kbd></button>
-      <button class="rock" data-i="1"><span class="blob"><span class="t"></span></span><kbd>S</kbd></button>
-      <button class="rock" data-i="2"><span class="blob"><span class="t"></span></span><kbd>D</kbd></button>
+      <div class="field-top"><span class="who-turn" id="whoTurn"></span></div>
+      <div class="rock" data-i="0" aria-hidden="true"><span class="blob"><span class="t"></span></span><kbd>A</kbd></div>
+      <div class="rock" data-i="1" aria-hidden="true"><span class="blob"><span class="t"></span></span><kbd>S</kbd></div>
+      <div class="rock" data-i="2" aria-hidden="true"><span class="blob"><span class="t"></span></span><kbd>D</kbd></div>
       <div class="shooter" id="shooter">🚀</div>
     </div>
   </div>
@@ -837,8 +846,12 @@ function statementHtml(it) {
 
 const timers = new Set();
 let timerRaf = 0;
-function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
-function clearTimers() { timers.forEach(clearTimeout); timers.clear(); cancelAnimationFrame(timerRaf); timerRaf = 0; }
+/* Every delayed step goes through later(): one Set, so reset and pause can reach all of them. */
+function arm(rec, ms) { rec.due = performance.now() + ms; rec.id = setTimeout(() => { timers.delete(rec); rec.fn(); }, ms); }
+function later(fn, ms) { const rec = { fn }; timers.add(rec); arm(rec, ms); return rec; }
+function clearTimers() { timers.forEach((r) => clearTimeout(r.id)); timers.clear(); cancelAnimationFrame(timerRaf); timerRaf = 0; T = null; }
+/* Countdown: one per turn, measured against a deadline, never by counting ticks. */
+let T = null; // { token, total, deadline, holds, rest, lastWhole }
 
 const names = { dad: 'Bố', kid: 'Con' };
 let realGift = '';
@@ -991,7 +1004,7 @@ function renderIntro(first) {
   setTimerUI(secs, secs);
   clearBoard();
   PLAYERS.forEach((s) => { sides[s].classList.toggle('waiting', s !== p); sides[s].classList.toggle('active', s === p); });
-  $('whoTurn').innerHTML = `Lượt của <b class="${p}">${escapeHtml(names[p])}</b> · bấm vào thiên thạch đúng`;
+  $('whoTurn').innerHTML = `Lượt của <b class="${p}">${escapeHtml(names[p])}</b> · bấm nút bên mình để bắn`;
   updateHelpBtns();
   if (first) sfx.gift(); else sfx.click();
 }
@@ -1006,13 +1019,12 @@ function renderQuestion() {
   $('qtag').innerHTML = `${escapeHtml(q.tag)} · <span class="lv">${'★'.repeat(q.level)}</span>${packTxt}`;
   $('qbody').innerHTML = `${q.img ? `<div class="qimg">${q.img}</div>` : ''}<p class="qtext${q.long ? ' long' : ''}">${q.html}</p>`;
   const cls = optClass(q);
+  btns[p].forEach((b, i) => { b.className = 'ans' + cls; b.querySelector('.t').textContent = q.opts[i]; });
   if (G.mode === 'ast') {
     rocks.forEach((r, i) => { r.className = 'rock' + cls; r.querySelector('.t').textContent = q.opts[i]; r.querySelector('kbd').textContent = KEYLABEL[p][i]; });
     $('shooter').style.transform = '';
     field.style.setProperty('--dur', `${STAGES[G.stage].time[p]}s`);
     field.classList.remove('falling', 'stopped'); void field.offsetWidth; field.classList.add('falling');
-  } else {
-    btns[p].forEach((b, i) => { b.className = 'ans' + cls; b.querySelector('.t').textContent = q.opts[i]; });
   }
   updateHelpBtns();
 }
@@ -1050,22 +1062,21 @@ function choosePack(idx) {
   askQuestion(makeQuestion(G.cat, pk.level, G.used));
 }
 
-function optEls() { return G.mode === 'ast' ? rocks : btns[G.turn]; }
+function optGroups() { return G.mode === 'ast' ? [btns[G.turn], rocks] : [btns[G.turn]]; }
 
 function canHelp(p) { return G && G.phase === 'question' && !G.resolved && G.turn === p && G.helpLeft[p] > 0 && G.mode !== 'tf'; }
 function updateHelpBtns() {
   if (!G) return;
   PLAYERS.forEach((p) => { helpBtns[p].disabled = !canHelp(p); helpBtns[p].textContent = G.helpLeft[p] > 0 ? '✂️ Bỏ 1' : '✂️ Đã dùng'; });
-  const fh = $('helpField'), p = G.turn || 'dad';
-  fh.disabled = !canHelp(p); fh.textContent = G.helpLeft[p] > 0 ? '✂️ Bỏ 1' : '✂️ Đã dùng';
 }
 function useHelp(p) {
   if (!canHelp(p)) return;
-  const els = optEls();
+  const els = btns[p];
   const wrongIdx = G.q.opts.map((o, i) => i).filter((i) => G.q.opts[i] !== G.q.answer && !els[i].classList.contains('cut'));
   if (!wrongIdx.length) return;
   G.helpLeft[p]--; G.stats[p].helps++;
-  els[pick(wrongIdx)].classList.add('cut');
+  const cut = pick(wrongIdx);
+  optGroups().forEach((g) => g[cut].classList.add('cut'));
   sfx.cut();
   updateHelpBtns();
 }
@@ -1079,20 +1090,41 @@ function setTimerUI(sec, total) {
 }
 function startTimer(token, total) {
   cancelAnimationFrame(timerRaf);
-  const t0 = performance.now();
-  let lastWhole = total;
+  T = { token, total, deadline: performance.now() + total * 1000, holds: 0, rest: 0, lastWhole: total };
   setTimerUI(total, total);
-  const frame = (now) => {
-    if (token !== G.roundToken || G.resolved) return;
-    const left = total - (now - t0) / 1000;
-    setTimerUI(left, total);
-    const whole = Math.ceil(left);
-    if (whole !== lastWhole) { lastWhole = whole; if (whole <= 3 && whole > 0) sfx.tick(); }
-    if (left <= 0) { timeUp(token, total); return; }
-    timerRaf = requestAnimationFrame(frame);
-  };
-  timerRaf = requestAnimationFrame(frame);
+  timerRaf = requestAnimationFrame(timerFrame);
 }
+function timerFrame() {
+  if (!T || T.holds || T.token !== G.roundToken || G.resolved) return;
+  const left = (T.deadline - performance.now()) / 1000;
+  setTimerUI(left, T.total);
+  const whole = Math.ceil(left);
+  if (whole !== T.lastWhole) { T.lastWhole = whole; if (whole <= 3 && whole > 0) sfx.tick(); }
+  if (left <= 0) { timeUp(T.token, T.total); return; }
+  timerRaf = requestAnimationFrame(timerFrame);
+}
+function timeLeftMs() { return !T ? Infinity : T.holds ? T.rest : T.deadline - performance.now(); }
+/* Hold and release can nest (feedback in stage 2 + hidden tab). The clock only runs when nothing holds it. */
+function holdTimer() { if (!T) return; if (T.holds++ === 0) { T.rest = Math.max(0, T.deadline - performance.now()); cancelAnimationFrame(timerRaf); } }
+function releaseTimer() { if (!T || !T.holds) return; if (--T.holds === 0) { T.deadline = performance.now() + T.rest; timerRaf = requestAnimationFrame(timerFrame); } }
+
+/* Tab switch, app switch or screen lock: freeze the game, resume where it stopped. */
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (hiddenAt) return;
+    hiddenAt = performance.now();
+    timers.forEach((r) => { clearTimeout(r.id); r.rest = Math.max(0, r.due - hiddenAt); });
+    holdTimer();
+    field.classList.add('paused');
+  } else {
+    if (!hiddenAt) return;
+    hiddenAt = 0;
+    timers.forEach((r) => arm(r, r.rest));
+    releaseTimer();
+    field.classList.remove('paused');
+  }
+});
 
 function recordResult(p, q, result) {
   const st = G.stats[p];
@@ -1105,7 +1137,7 @@ function recordResult(p, q, result) {
 }
 function addPoints(p, pts) {
   G.scores[p] += pts;
-  const host = G.mode === 'ast' ? field : sides[p];
+  const host = sides[p];
   const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = `+${pts}`; host.appendChild(plus);
   renderTrack();
 }
@@ -1135,19 +1167,20 @@ function timeUp(token, total) {
 }
 
 function revealAnswer() {
-  optEls().forEach((b, i) => { if (G.q.opts[i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim'); });
+  optGroups().forEach((g) => g.forEach((b, i) => { if (G.q.opts[i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim'); }));
 }
 
 /* Single entry point for every press (touch, mouse, keyboard). Only the player whose turn it is counts. */
 function onPress(p, idx) {
   if (!G || p !== G.turn) return;
+  if ((G.phase === 'choose' || G.phase === 'question') && !G.resolved && !G.busy && timeLeftMs() <= 0) { timeUp(T.token, T.total); return; } // pressed after time ran out
   if (G.phase === 'choose') { choosePack(idx); return; }
   if (G.phase !== 'question' || G.resolved || G.busy) return;
   if (G.mode === 'tf') answerTF(idx); else answerQ(idx);
 }
 
 function answerQ(idx) {
-  const p = G.turn, els = optEls(), el = els[idx];
+  const p = G.turn, el = btns[p][idx];
   if (!el || el.classList.contains('cut')) return;
   G.resolved = true; G.phase = 'resolved';
   cancelAnimationFrame(timerRaf);
@@ -1156,18 +1189,20 @@ function answerQ(idx) {
   revealAnswer();
   updateHelpBtns();
   recordResult(p, G.q, ok ? 'correct' : 'wrong');
-  el.classList.remove('dim');
+  const chosen = optGroups().map((g) => g[idx]);
+  chosen.forEach((e) => e.classList.remove('dim'));
   if (ok) {
     const pts = STAGES[G.stage].pts[p] * (G.pack ? G.pack.mult : 1);
     addPoints(p, pts);
     sfx.ting();
-    el.classList.add('right');
-    if (G.mode === 'ast') shoot(el); else sides[p].classList.add('win');
+    chosen.forEach((e) => e.classList.add('right'));
+    sides[p].classList.add('win');
+    if (G.mode === 'ast') shoot(rocks[idx]);
     setStatus(`🎉 ${pick(CHEER[p])} +${pts} điểm`, true);
   } else {
     sfx.wrong();
-    el.classList.add('wrong');
-    shake(G.mode === 'ast' ? field : sides[p]);
+    chosen.forEach((e) => e.classList.add('wrong'));
+    shake(sides[p]);
     setStatus(`${pick(CHEER.miss)} Đáp án: ${G.q.answer}`, false);
   }
   later(afterTurn, NEXT_DELAY);
@@ -1189,21 +1224,22 @@ function answerTF(idx) {
     shake(sides[p]);
     setStatus(it.truth ? 'Chưa đúng! Đáp án đó là đúng.' : `Chưa đúng! Đáp án đúng là: ${it.q.answer}`, false);
   }
-  const token = G.roundToken;
+  const token = G.roundToken, last = G.tf.i === TF_PER_TURN - 1;
+  if (last) { G.resolved = true; G.phase = 'resolved'; cancelAnimationFrame(timerRaf); }
+  else holdTimer();
   later(() => {
-    if (token !== G.roundToken || G.resolved) return;
+    if (token !== G.roundToken) return;
     G.busy = false;
     sides[p].querySelectorAll('.plus').forEach((n) => n.remove());
-    G.tf.i++;
-    if (G.tf.i >= TF_PER_TURN) {
-      G.resolved = true; G.phase = 'resolved';
-      cancelAnimationFrame(timerRaf);
+    if (last) {
       const n = G.tf.results.filter(Boolean).length;
       setStatus(n === TF_PER_TURN ? `🌟 ${names[p]} đúng cả ${n} câu!` : `${names[p]} đúng ${n}/${TF_PER_TURN} câu`, n > 0);
       later(afterTurn, NEXT_DELAY);
       return;
     }
+    G.tf.i++;
     renderTF();
+    releaseTimer();
   }, ok ? TF_FEEDBACK_MS : TF_FEEDBACK_MS + 700);
 }
 
@@ -1282,16 +1318,7 @@ Object.values(btns).flat().forEach((b) => {
   });
   b.addEventListener('click', (e) => { if (e.detail === 0) onPress(b.dataset.p, Number(b.dataset.i)); });
 });
-rocks.forEach((r) => {
-  r.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
-    if (G) onPress(G.turn, Number(r.dataset.i));
-  });
-  r.addEventListener('click', (e) => { if (e.detail === 0 && G) onPress(G.turn, Number(r.dataset.i)); });
-});
 Object.values(helpBtns).forEach((b) => b.addEventListener('click', () => useHelp(b.dataset.p)));
-$('helpField').addEventListener('click', () => { if (G) useHelp(G.turn); });
 const KEYMAP = { KeyA: ['dad', 0], KeyS: ['dad', 1], KeyD: ['dad', 2], ArrowLeft: ['kid', 0], ArrowDown: ['kid', 1], ArrowRight: ['kid', 2] };
 document.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') startGame(); return; }
@@ -1404,7 +1431,7 @@ window.__spaceDuel = {
     phase: G.phase, stage: G.stage, mode: G.mode, roundInStage: G.roundInStage, turn: G.turn, turnIdx: G.turnIdx, busy: G.busy,
     scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, helpLeft: { ...G.helpLeft }, starUsed: { ...G.starUsed },
     gifts: JSON.parse(JSON.stringify(G.gifts)), history: G.history.slice(), stageTotal: JSON.parse(JSON.stringify(G.stageTotal)),
-    pack: G.pack && G.pack.label,
+    pack: G.pack && G.pack.label, timeLeft: timeLeftMs(),
     tf: G.tf && { i: G.tf.i, truth: G.tf.items[G.tf.i] ? G.tf.items[G.tf.i].truth : null },
     q: G.q && G.q.opts && { key: G.q.key, cat: G.q.cat, level: G.q.level, answer: G.q.answer, opts: G.q.opts.slice() },
   },
