@@ -22,6 +22,7 @@
   --bad: #ff5d73;
   --line: rgba(238, 241, 255, .16);
   --display: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
+  --stars: radial-gradient(1.5px 1.5px at 12% 18%, #fff8 50%, transparent 51%),     radial-gradient(1px 1px at 72% 12%, #fff9 50%, transparent 51%),     radial-gradient(1.5px 1.5px at 38% 72%, #fff6 50%, transparent 51%),     radial-gradient(1px 1px at 88% 64%, #fff8 50%, transparent 51%),     radial-gradient(1px 1px at 22% 88%, #fff7 50%, transparent 51%),     radial-gradient(1.5px 1.5px at 58% 40%, #fff5 50%, transparent 51%);
   --body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -222,13 +223,74 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
   .rocket, .fill { transition-duration: .2s; }
   .emoji-grid span, .gift .ge, .turn-call { animation: none; }
 }
+
+/* ---------- Stage worlds: each stage has its own sky ---------- */
+body[data-stage] { transition: background-color .6s; }
+body[data-stage="1"] { --panel: #1b2b66; background-color: #0a1a3d; background-image: var(--stars), radial-gradient(ellipse 90% 40% at 50% 112%, #1f86a8 0%, transparent 60%), radial-gradient(ellipse at 85% -10%, #2a2f86 0%, transparent 55%); }
+body[data-stage="2"] { --panel: #3a3e5a; --space-2: #262a40; background-color: #16182a; background-image: var(--stars), radial-gradient(ellipse 140% 55% at 50% 128%, #9da1b6 0 46%, #7c8098 46.5% 48%, transparent 48.5%), radial-gradient(circle at 12% 88%, #6f7389 0 26px, transparent 27px), radial-gradient(circle at 88% 92%, #6f7389 0 18px, transparent 19px); }
+body[data-stage="3"] { --panel: #301633; --space-2: #210d24; background-color: #170818; background-image: var(--stars), radial-gradient(ellipse at 15% -5%, #7a1e30 0%, transparent 50%), radial-gradient(ellipse at 100% 105%, #6a330c 0%, transparent 50%); }
+body[data-stage="4"] { --panel: #2f2552; --space-2: #1f1838; background-color: #140e2a; background-image: var(--stars), radial-gradient(ellipse at 50% -15%, #9a7414 0%, transparent 55%), radial-gradient(circle at 50% 135%, #c79bff44 0 42%, transparent 43%); }
+body[data-stage="4"] .qbox { box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* ---------- Stage 2: Đúng hay Sai ---------- */
+#play[data-mode="tf"] .side { grid-template-rows: auto repeat(2, minmax(56px, 1fr)); }
+#play[data-mode="tf"] .ans[data-i="2"] { display: none; }
+#play[data-mode="tf"] .help { visibility: hidden; }
+.tf-dots { display: flex; gap: 8px; justify-content: center; }
+.tf-dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--space-2); border: 2px solid var(--line); }
+.tf-dots i.on { background: var(--gold); } .tf-dots i.ok { background: var(--good); } .tf-dots i.no { background: var(--bad); }
+.qtext.proposal { color: var(--gold); }
+.tf-ask { margin: 0; font-size: .9rem; color: var(--muted); font-weight: 700; }
+
+/* ---------- Stage 3: Bắn thiên thạch ---------- */
+.field { display: none; grid-area: field; position: relative; min-height: 0; border-radius: 22px; overflow: hidden; background: rgba(0, 0, 0, .28); border: 1px solid var(--line); }
+#play[data-mode="ast"] .field { display: block; }
+#play[data-mode="ast"] .side { display: none; }
+#play[data-mode="ast"] .arena { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(230px, 1fr); grid-template-areas: "q" "field"; }
+#play[data-mode="ast"] .qbox { max-height: 40vh; }
+.field-top { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 3; pointer-events: none; }
+.field-top .help { pointer-events: auto; }
+.who-turn { font-weight: 700; font-size: .95rem; }
+.who-turn .dad { color: var(--dad); } .who-turn .kid { color: var(--kid); }
+.rock { --w: min(30%, 190px); position: absolute; top: 40px; width: var(--w); height: 110px; border: 0; padding: 0; background: transparent; color: #fff; }
+.rock[data-i="0"] { left: calc(16.67% - var(--w) / 2); } .rock[data-i="1"] { left: calc(50% - var(--w) / 2); } .rock[data-i="2"] { left: calc(83.33% - var(--w) / 2); }
+.field:not(.falling) .rock { visibility: hidden; }
+.field.falling .rock { animation: fall var(--dur, 10s) linear forwards; }
+.field.falling .rock[data-i="1"] { animation-delay: -.6s; } .field.falling .rock[data-i="2"] { animation-delay: -.25s; }
+.field.stopped .rock { animation-play-state: paused; }
+@keyframes fall { from { top: 40px; } to { top: calc(100% - 110px - 70px); } }
+.rock::before { content: ""; position: absolute; left: 50%; bottom: 92%; width: 36%; height: 50px; transform: translateX(-50%); background: linear-gradient(to top, rgba(255, 140, 60, .55), transparent); border-radius: 50%; }
+.rock .blob { position: absolute; inset: 0; border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%; background: radial-gradient(circle at 30% 28%, #a3826b, #5e4334 58%, #3b2920); box-shadow: inset -8px -10px 0 rgba(0, 0, 0, .25), 0 0 0 3px rgba(255, 165, 59, .55); display: grid; place-items: center; padding: 8px 10px; }
+.rock .t { font-family: var(--display); font-weight: 800; font-size: clamp(1.1rem, 3.4vw, 1.9rem); line-height: 1.1; overflow-wrap: anywhere; text-shadow: 0 2px 0 #000; }
+.rock.small-txt .t { font-size: clamp(.8rem, 2.3vw, 1.1rem); }
+.rock.emoji-opt .t { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+.rock kbd { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 2; }
+.rock.right .blob { box-shadow: 0 0 0 5px var(--good), 0 0 30px var(--good); }
+.rock.wrong .blob { box-shadow: 0 0 0 5px var(--bad); }
+.rock.dim { opacity: .45; }
+.rock.cut { opacity: .12; pointer-events: none; }
+.rock.boom .blob { animation: boom .7s forwards; }
+.rock.boom::after { content: "💥"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 4rem; animation: pop .3s; }
+@keyframes boom { 40% { transform: scale(1.25); filter: brightness(2); } 100% { transform: scale(1.4); opacity: 0; } }
+.shooter { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%) rotate(-45deg); font-size: 46px; line-height: 1; transition: transform .2s; z-index: 2; }
+.laser { position: absolute; width: 6px; border-radius: 3px; background: linear-gradient(#fff, var(--gold)); transform-origin: bottom center; box-shadow: 0 0 12px var(--gold); }
+.field .plus { top: 40%; }
+
+/* ---------- Stage 4: Chọn gói về đích ---------- */
+.ans.pack { font-size: clamp(1rem, 3vw, 1.5rem); line-height: 1.15; }
+.ans.pack small { display: block; font-family: var(--body); font-size: .72em; margin-top: 2px; }
+.pack-badge { display: inline-block; padding: 0 10px; border-radius: 999px; background: var(--gold); color: #3a1a00; font-weight: 800; letter-spacing: 0; }
+.choose-help { margin: 0; color: var(--ink); font-weight: 700; line-height: 1.6; }
+.next-info .how { color: var(--ink); font-weight: 700; }
+.stage-call small { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .rock.boom .blob, .rock.boom::after { animation: none; } }
 </style>
 
 </head><body>
 <!-- START -->
 <section id="start" class="screen">
   <div class="start-card">
-    <h1 class="logo">ĐẠI CHIẾN VŨ TRỤ<br><span class="d">BỐ</span> &amp; <span class="k">CON</span><small>🚀 4 CHẶNG · 16 VÒNG · KHÓ DẦN 🚀</small></h1>
+    <h1 class="logo">ĐẠI CHIẾN VŨ TRỤ<br><span class="d">BỐ</span> &amp; <span class="k">CON</span><small>🚀 4 CHẶNG · 4 CÁCH CHƠI · KHÓ DẦN 🚀</small></h1>
     <div class="names">
       <label class="field dad-l" for="dadName">Tên Bố
         <input id="dadName" maxlength="12" value="Bố" autocomplete="off">
@@ -243,7 +305,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
     <div class="stages-preview" id="stagesPreview"></div>
     <button id="soundBtn" class="sound-btn" aria-pressed="true">🔊 Âm thanh: Bật</button>
     <button id="playBtn" class="play-btn">CHƠI NGAY</button>
-    <p class="keys-hint">Mỗi vòng Bố trả lời trước, sau đó tới lượt Con. Mỗi người có 1 lần <b>✂️ Bỏ 1 đáp án sai</b>.<br>Bàn phím: Bố <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (trợ giúp <kbd>Q</kbd>) · Con <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> (trợ giúp <kbd>↑</kbd>)</p>
+    <p class="keys-hint">Mỗi chặng một cách chơi khác nhau. Mỗi vòng Bố trả lời trước, sau đó tới lượt Con. Mỗi người có 1 lần <b>✂️ Bỏ 1 đáp án sai</b>.<br>Bàn phím: Bố <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (trợ giúp <kbd>Q</kbd>) · Con <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> (trợ giúp <kbd>↑</kbd>)</p>
   </div>
 </section>
 
@@ -251,11 +313,12 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 <div id="rules" class="overlay" hidden>
   <div class="ov-wrap">
     <div class="rules-grid">
-      <div class="rule gold"><div class="big">🚀🌙☄️🪐</div><b>4 chặng khó dần</b><span>Chặng sau điểm cao hơn</span></div>
-      <div class="rule dad"><div class="big">👨➡️🧒</div><b>Bố trước, Con sau</b><span>Mỗi lượt 1 câu riêng</span></div>
-      <div class="rule kid"><div class="big">⭐×1,5</div><b>Con được 1,5 lần điểm</b><span>Sai hoặc hết giờ: 0 điểm</span></div>
-      <div class="rule"><div class="big">✂️🎁</div><b>1 lần trợ giúp</b><span>Hết chặng có quà</span></div>
+      <div class="rule dad"><div class="big">🚀</div><b>Chặng 1</b><span>Chọn đáp án</span></div>
+      <div class="rule"><div class="big">🌙</div><b>Chặng 2</b><span>Đúng hay Sai</span></div>
+      <div class="rule kid"><div class="big">☄️</div><b>Chặng 3</b><span>Bắn thiên thạch</span></div>
+      <div class="rule gold"><div class="big">🪐</div><b>Chặng 4</b><span>Chọn gói về đích</span></div>
     </div>
+    <p class="brk-sub">Bố trả lời trước, Con sau · Con được 1,5 lần điểm · Sai không bị trừ điểm</p>
     <div class="count321" id="count321">3</div>
   </div>
 </div>
@@ -303,6 +366,13 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
       <button class="ans" data-p="kid" data-i="1"><kbd>↓</kbd><span class="t"></span></button>
       <button class="ans" data-p="kid" data-i="2"><kbd>→</kbd><span class="t"></span></button>
     </div>
+    <div class="field" id="field">
+      <div class="field-top"><span class="who-turn" id="whoTurn"></span><button class="help" id="helpField" title="Bỏ 1 đáp án sai">✂️ Bỏ 1</button></div>
+      <button class="rock" data-i="0"><span class="blob"><span class="t"></span></span><kbd>A</kbd></button>
+      <button class="rock" data-i="1"><span class="blob"><span class="t"></span></span><kbd>S</kbd></button>
+      <button class="rock" data-i="2"><span class="blob"><span class="t"></span></span><kbd>D</kbd></button>
+      <div class="shooter" id="shooter">🚀</div>
+    </div>
   </div>
 </section>
 
@@ -329,19 +399,30 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; border-radius: 
 
 /* ================= CONFIG ================= */
 const STAGES = [
-  { name: 'Rời bệ phóng', icon: '🚀', time: { dad: 6, kid: 15 }, pts: { dad: 10, kid: 15 }, gift: ['🚀', 'Huy hiệu Bệ Phóng'] },
-  { name: 'Bay qua Mặt Trăng', icon: '🌙', time: { dad: 7, kid: 18 }, pts: { dad: 20, kid: 30 }, gift: ['🌙', 'Huy hiệu Mặt Trăng'] },
-  { name: 'Vành đai thiên thạch', icon: '☄️', time: { dad: 8, kid: 20 }, pts: { dad: 30, kid: 45 }, gift: ['☄️', 'Khiên Thiên Thạch'] },
-  { name: 'Về hành tinh đích', icon: '🪐', time: { dad: 10, kid: 25 }, pts: { dad: 40, kid: 60 }, gift: ['🏅', 'Huân chương Hành Tinh'] },
+  { mode: 'classic', name: 'Rời bệ phóng', icon: '🚀', how: 'Chọn 1 trong 3 đáp án', level: 1, time: { dad: 6, kid: 15 }, pts: { dad: 10, kid: 15 }, gift: ['🚀', 'Huy hiệu Bệ Phóng'] },
+  { mode: 'tf', name: 'Bay qua Mặt Trăng', icon: '🌙', how: 'Đúng hay Sai? Mỗi lượt 3 câu liên tiếp', level: 2, time: { dad: 10, kid: 24 }, pts: { dad: 10, kid: 15 }, gift: ['🌙', 'Huy hiệu Mặt Trăng'] },
+  { mode: 'ast', name: 'Vành đai thiên thạch', icon: '☄️', how: 'Bắn thiên thạch mang đáp án đúng trước khi nó rơi xuống', level: 3, time: { dad: 8, kid: 20 }, pts: { dad: 20, kid: 30 }, gift: ['☄️', 'Khiên Thiên Thạch'] },
+  { mode: 'final', name: 'Về hành tinh đích', icon: '🪐', how: 'Tự chọn gói Dễ hay Khó, mỗi người có 1 Sao may mắn nhân 4 điểm', level: 3, time: { dad: 12, kid: 25 }, pts: { dad: 20, kid: 30 }, gift: ['🏅', 'Huân chương Hành Tinh'] },
+];
+const MODE_LABEL = { classic: 'Chọn đáp án', tf: 'Đúng hay Sai', ast: 'Bắn thiên thạch', final: 'Chọn gói về đích' };
+const PACKS = [
+  { label: '🟢 Dễ', level: 3, mult: 1 },
+  { label: '🔴 Khó', level: 4, mult: 2 },
+  { label: '🌟 Sao may mắn', level: 4, mult: 4, star: true },
 ];
 const ROUNDS_PER_STAGE = 4;
 const TURNS_PER_STAGE = ROUNDS_PER_STAGE * 2;
-const TOTAL_TURNS = STAGES.length * TURNS_PER_STAGE; // 32 questions per game
-const TRACK_MAX = STAGES.reduce((s, st) => s + st.pts.kid * ROUNDS_PER_STAGE, 0); // 600
+const TOTAL_TURNS = STAGES.length * TURNS_PER_STAGE; // 32 turns
+const TF_PER_TURN = 3;
+const CHOOSE_SECONDS = 8;
+// Con's best possible total: 4x15 + 12x15 + 4x30 + (3x60 + 120) = 660
+const TRACK_MAX = 660;
 const INTRO_MS = 1100;
-const STAGE_INTRO_MS = 1900;
+const STAGE_INTRO_MS = 2300;
 const NEXT_DELAY = 1600;
+const TF_FEEDBACK_MS = 800;
 const PLAYERS = ['dad', 'kid'];
+const KEYLABEL = { dad: ['A', 'S', 'D'], kid: ['←', '↓', '→'] };
 
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -387,6 +468,7 @@ const sfx = {
   ting() { tone(1318.5, 0, 0.14, 'triangle', 0.22); tone(1760, 0.1, 0.22, 'triangle', 0.22); },
   wrong() { tone(392, 0, 0.16, 'sawtooth', 0.1); tone(294, 0.17, 0.26, 'sawtooth', 0.1); },
   timeout() { tone(440, 0, 0.18, 'square', 0.08, 220); },
+  laser() { tone(1900, 0, 0.2, 'sawtooth', 0.07, 280); },
   cut() { tone(1200, 0, 0.08, 'square', 0.07, 500); },
   gift() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.09, 0.18, 'triangle', 0.17)); },
   victory() {
@@ -700,8 +782,6 @@ function reflexQuestion(level, used) {
   };
 }
 
-const STAGE_MIX = ['math', 'math', 'image', 'image', 'know', 'know', 'logic', 'reflex'];
-function buildPlan() { return STAGES.flatMap(() => shuffle(STAGE_MIX)); }
 function makeQuestion(cat, level, used) {
   for (let tries = 0; tries < 60; tries++) {
     let q;
@@ -729,6 +809,32 @@ const STAGE_WISH = {
 };
 
 /* ================= GAME STATE ================= */
+const PLAN_MIX = {
+  classic: ['math', 'math', 'image', 'image', 'know', 'know', 'logic', 'reflex'],
+  ast: ['math', 'math', 'image', 'image', 'know', 'know', 'logic', 'know'],
+  final: ['math', 'image', 'know', 'know', 'logic', 'math', 'image', 'know'],
+};
+const TF_CATS = ['math', 'image', 'know', 'logic'];
+function buildPlan() { return STAGES.flatMap((s) => (s.mode === 'tf' ? Array(TURNS_PER_STAGE).fill('tf') : shuffle(PLAN_MIX[s.mode]))); }
+
+/* True/false statement: a normal question plus a proposed answer that is right half the time. */
+function makeStatement(level, used) {
+  for (let t = 0; t < 40; t++) {
+    const q = makeQuestion(pick(TF_CATS), level, used);
+    if (q.key.startsWith('odd:')) continue; // needs its options on screen, not a statement
+    const truth = Math.random() < 0.5;
+    const proposed = truth ? q.answer : pick(q.options.filter((o) => o !== q.answer));
+    return { q, truth, proposed };
+  }
+  throw new Error('Không tạo được câu Đúng/Sai');
+}
+function statementHtml(it) {
+  const q = it.q, prop = escapeHtml(it.proposed);
+  const img = q.img ? `<div class="qimg">${q.img}</div>` : '';
+  if (q.html.includes(slot)) return `${img}<p class="qtext${q.long ? ' long' : ''}">${q.html.replace(slot, `<span class="slot">${prop}</span>`)}</p>`;
+  return `${img}<p class="qtext long">${q.html}</p><p class="qtext proposal">👉 ${prop}</p>`;
+}
+
 const timers = new Set();
 let timerRaf = 0;
 function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
@@ -737,17 +843,20 @@ function clearTimers() { timers.forEach(clearTimeout); timers.clear(); cancelAni
 const names = { dad: 'Bố', kid: 'Con' };
 let realGift = '';
 let G = null;
-const blankStats = () => ({ correct: 0, wrong: 0, missed: 0, math: 0, image: 0, know: 0, logic: 0, reflex: 0, helps: 0 });
+const blankStats = () => ({ correct: 0, wrong: 0, missed: 0, total: 0, math: 0, image: 0, know: 0, logic: 0, reflex: 0, helps: 0 });
+const perStage = () => STAGES.map(() => ({ dad: 0, kid: 0 }));
 function freshState() {
   return {
-    phase: 'idle', // idle | rules | intro | question | resolved | break | over
-    turnIdx: 0, stage: 0, roundInStage: 1, turn: null,
+    phase: 'idle', // idle | rules | intro | choose | question | resolved | break | over
+    turnIdx: 0, stage: 0, roundInStage: 1, turn: null, mode: null, cat: null,
     scores: { dad: 0, kid: 0 },
     used: new Set(),
     plan: buildPlan(),
-    q: null, resolved: false, roundToken: 0,
+    q: null, tf: null, pack: null,
+    resolved: false, busy: false, roundToken: 0,
     helpLeft: { dad: 1, kid: 1 },
-    stageCorrect: STAGES.map(() => ({ dad: 0, kid: 0 })),
+    starUsed: { dad: false, kid: false },
+    stageCorrect: perStage(), stageTotal: perStage(),
     gifts: { dad: [], kid: [] },
     stats: { dad: blankStats(), kid: blankStats() },
     history: [],
@@ -759,8 +868,16 @@ function show(name) { Object.entries(screens).forEach(([k, el]) => { el.hidden =
 const btns = { dad: [...document.querySelectorAll('.ans[data-p="dad"]')], kid: [...document.querySelectorAll('.ans[data-p="kid"]')] };
 const sides = { dad: $('sideDad'), kid: $('sideKid') };
 const helpBtns = { dad: $('helpDad'), kid: $('helpKid') };
+const field = $('field');
+const rocks = [...field.querySelectorAll('.rock')];
 
-$('stagesPreview').innerHTML = STAGES.map((s, i) => `<div><b>${s.icon}</b><span>Chặng ${i + 1}</span>Bố ${s.time.dad}s · Con ${s.time.kid}s</div>`).join('');
+$('stagesPreview').innerHTML = STAGES.map((s, i) => `<div><b>${s.icon}</b><span>Chặng ${i + 1}</span>${MODE_LABEL[s.mode]}</div>`).join('');
+
+function setStageLook(stage) {
+  if (stage == null) { delete document.body.dataset.stage; $('play').dataset.mode = ''; return; }
+  document.body.dataset.stage = String(stage + 1);
+  $('play').dataset.mode = STAGES[stage].mode;
+}
 
 function readNames() {
   names.dad = ($('dadName').value || '').trim() || 'Bố';
@@ -770,27 +887,37 @@ function readNames() {
   ['laneKidName', 'sideKidName', 'fKidName', 'brkKidName'].forEach((id) => { $(id).textContent = names.kid; });
 }
 
+function clearBoard() {
+  PLAYERS.forEach((p) => {
+    sides[p].classList.remove('locked', 'win', 'waiting', 'active');
+    sides[p].querySelectorAll('.plus').forEach((n) => n.remove());
+    btns[p].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; });
+  });
+  field.classList.remove('falling', 'stopped', 'locked');
+  field.querySelectorAll('.plus, .laser').forEach((n) => n.remove());
+  rocks.forEach((r) => { r.className = 'rock'; r.querySelector('.t').textContent = ''; });
+  $('shooter').style.transform = '';
+}
+
 function resetGame() {
   clearTimers();
   stopFx();
   $('rules').hidden = true; $('stageBreak').hidden = true;
   G = freshState();
+  setStageLook(null);
   renderTrack();
-  PLAYERS.forEach((p) => {
-    sides[p].classList.remove('locked', 'win', 'waiting', 'active');
-    sides[p].querySelectorAll('.plus').forEach((n) => n.remove());
-    btns[p].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; });
-    helpBtns[p].disabled = false; helpBtns[p].textContent = '✂️ Bỏ 1';
-  });
+  clearBoard();
   $('status').textContent = ''; $('status').className = 'status';
   $('qbody').innerHTML = ''; $('qtag').textContent = '';
   setRoundLabel();
+  updateHelpBtns();
   setTimerUI(STAGES[0].time.dad, STAGES[0].time.dad);
 }
 
 function startGame() {
   readNames();
   resetGame();
+  setStageLook(0);
   show('play');
   G.phase = 'rules';
   const rules = $('rules'); rules.hidden = false;
@@ -808,77 +935,137 @@ function setRoundLabel() {
   $('roundLbl').innerHTML = `Vòng ${G.roundInStage}/${ROUNDS_PER_STAGE}<small>${st.icon} Chặng ${G.stage + 1}</small>`;
 }
 
-/* Each round = Bố's turn (own question) then Con's turn (own question). */
+/* Each round = Bố's turn then Con's turn. Each stage has its own way to play. */
 function nextTurn() {
   if (G.turnIdx >= TOTAL_TURNS) return endGame();
   const stage = Math.floor(G.turnIdx / TURNS_PER_STAGE);
   const inStage = G.turnIdx % TURNS_PER_STAGE;
-  const turn = inStage % 2 === 0 ? 'dad' : 'kid';
-  const q = makeQuestion(G.plan[G.turnIdx], stage + 1, G.used);
-  G.turnIdx++;
   G.stage = stage;
   G.roundInStage = Math.floor(inStage / 2) + 1;
-  G.turn = turn;
-  G.q = q;
-  q.opts = shuffle(q.options);
-  G.resolved = false;
+  G.turn = inStage % 2 === 0 ? 'dad' : 'kid';
+  G.mode = STAGES[stage].mode;
+  G.cat = G.plan[G.turnIdx];
+  G.turnIdx++;
+  G.q = null; G.tf = null; G.pack = null;
+  G.resolved = false; G.busy = false;
   G.phase = 'intro';
   G.roundToken++;
-  const token = G.roundToken;
-  const firstOfStage = inStage === 0;
-  renderIntro(firstOfStage);
-  later(() => {
-    if (token !== G.roundToken) return;
-    G.phase = 'question';
-    renderQuestion();
-    startTimer(token, STAGES[stage].time[turn]);
-  }, firstOfStage ? STAGE_INTRO_MS : INTRO_MS);
+  const token = G.roundToken, first = inStage === 0;
+  setStageLook(stage);
+  renderIntro(first);
+  later(() => { if (token === G.roundToken) beginTurn(); }, first ? STAGE_INTRO_MS : INTRO_MS);
 }
 
-function renderIntro(firstOfStage) {
+function beginTurn() {
+  const st = STAGES[G.stage], p = G.turn;
+  if (G.mode === 'tf') {
+    G.tf = { items: Array.from({ length: TF_PER_TURN }, () => makeStatement(st.level, G.used)), i: 0, results: [] };
+    G.phase = 'question';
+    renderTF();
+    startTimer(G.roundToken, st.time[p]);
+  } else if (G.mode === 'final') {
+    G.phase = 'choose';
+    renderChoose();
+    startTimer(G.roundToken, CHOOSE_SECONDS);
+  } else {
+    askQuestion(makeQuestion(G.cat, st.level, G.used));
+  }
+}
+
+function askQuestion(q) {
+  G.q = q;
+  q.opts = shuffle(q.options);
+  G.phase = 'question';
+  renderQuestion();
+  startTimer(G.roundToken, STAGES[G.stage].time[G.turn]);
+}
+
+function renderIntro(first) {
   const p = G.turn, st = STAGES[G.stage], secs = st.time[p];
   setRoundLabel();
-  $('qtag').textContent = `${p === 'dad' ? 'Bố' : 'Con'} có ${secs} giây · đúng được ${st.pts[p]} điểm`;
-  $('qbody').innerHTML = `<p class="turn-call ${p}">${firstOfStage ? `<span class="stage-call">${st.icon} Chặng ${G.stage + 1}: ${st.name}</span>` : ''}Lượt của<br><b>${escapeHtml(names[p])}</b></p>`;
+  const ptsTxt = G.mode === 'tf' ? `mỗi câu đúng ${st.pts[p]} điểm` : G.mode === 'final' ? 'tự chọn gói điểm' : `đúng được ${st.pts[p]} điểm`;
+  $('qtag').textContent = `${p === 'dad' ? 'Bố' : 'Con'} có ${secs} giây · ${ptsTxt}`;
+  const stageTxt = first ? `<span class="stage-call">${st.icon} Chặng ${G.stage + 1}: ${st.name}<small>Cách chơi: ${st.how}</small></span>` : '';
+  $('qbody').innerHTML = `<p class="turn-call ${p}">${stageTxt}Lượt của<br><b>${escapeHtml(names[p])}</b></p>`;
   $('status').textContent = ''; $('status').className = 'status';
   setTimerUI(secs, secs);
-  PLAYERS.forEach((s) => {
-    sides[s].classList.remove('locked', 'win');
-    sides[s].classList.toggle('waiting', s !== p);
-    sides[s].classList.toggle('active', s === p);
-    sides[s].querySelectorAll('.plus').forEach((n) => n.remove());
-    btns[s].forEach((b) => { b.className = 'ans'; b.querySelector('.t').textContent = ''; });
-  });
+  clearBoard();
+  PLAYERS.forEach((s) => { sides[s].classList.toggle('waiting', s !== p); sides[s].classList.toggle('active', s === p); });
+  $('whoTurn').innerHTML = `Lượt của <b class="${p}">${escapeHtml(names[p])}</b> · bấm vào thiên thạch đúng`;
   updateHelpBtns();
-  if (firstOfStage) sfx.gift(); else sfx.click();
+  if (first) sfx.gift(); else sfx.click();
 }
 
+function optClass(q) {
+  const longest = Math.max(...q.opts.map((o) => o.length));
+  return q.optType === 'emoji' ? ' emoji-opt' : longest > 8 ? ' small-txt' : '';
+}
 function renderQuestion() {
   const q = G.q, p = G.turn;
-  $('qtag').innerHTML = `${escapeHtml(q.tag)} · <span class="lv">${'★'.repeat(q.level)}</span>`;
+  const packTxt = G.pack ? ` · <span class="pack-badge">${G.pack.label} ×${G.pack.mult}</span>` : '';
+  $('qtag').innerHTML = `${escapeHtml(q.tag)} · <span class="lv">${'★'.repeat(q.level)}</span>${packTxt}`;
   $('qbody').innerHTML = `${q.img ? `<div class="qimg">${q.img}</div>` : ''}<p class="qtext${q.long ? ' long' : ''}">${q.html}</p>`;
-  const longest = Math.max(...q.opts.map((o) => o.length));
-  btns[p].forEach((b, i) => {
-    b.className = 'ans' + (q.optType === 'emoji' ? ' emoji-opt' : longest > 8 ? ' small-txt' : '');
-    b.querySelector('.t').textContent = q.opts[i];
-  });
+  const cls = optClass(q);
+  if (G.mode === 'ast') {
+    rocks.forEach((r, i) => { r.className = 'rock' + cls; r.querySelector('.t').textContent = q.opts[i]; r.querySelector('kbd').textContent = KEYLABEL[p][i]; });
+    $('shooter').style.transform = '';
+    field.style.setProperty('--dur', `${STAGES[G.stage].time[p]}s`);
+    field.classList.remove('falling', 'stopped'); void field.offsetWidth; field.classList.add('falling');
+  } else {
+    btns[p].forEach((b, i) => { b.className = 'ans' + cls; b.querySelector('.t').textContent = q.opts[i]; });
+  }
   updateHelpBtns();
 }
 
-function updateHelpBtns() {
-  PLAYERS.forEach((p) => {
-    const left = G.helpLeft[p];
-    helpBtns[p].disabled = !(left > 0 && G.turn === p && G.phase === 'question' && !G.resolved);
-    helpBtns[p].textContent = left > 0 ? '✂️ Bỏ 1' : '✂️ Đã dùng';
-  });
+function renderTF() {
+  const it = G.tf.items[G.tf.i], p = G.turn;
+  $('qtag').innerHTML = `${escapeHtml(it.q.tag)} · <span class="lv">Đúng hay Sai?</span>`;
+  const dots = G.tf.items.map((_, k) => `<i class="${k < G.tf.i ? (G.tf.results[k] ? 'ok' : 'no') : k === G.tf.i ? 'on' : ''}"></i>`).join('');
+  $('qbody').innerHTML = `<div class="tf-dots">${dots}</div>${statementHtml(it)}<p class="tf-ask">Câu ${G.tf.i + 1}/${TF_PER_TURN}: đáp án này đúng hay sai?</p>`;
+  btns[p][0].className = 'ans'; btns[p][0].querySelector('.t').textContent = '✅ Đúng';
+  btns[p][1].className = 'ans'; btns[p][1].querySelector('.t').textContent = '❌ Sai';
+  $('status').textContent = ''; $('status').className = 'status';
 }
 
+function renderChoose() {
+  const p = G.turn, base = STAGES[G.stage].pts[p];
+  $('qtag').textContent = `Chọn gói câu hỏi · ${CHOOSE_SECONDS} giây`;
+  $('qbody').innerHTML = `<p class="qtext long">${escapeHtml(names[p])} chọn gói câu hỏi nào?</p>
+    <p class="choose-help">🟢 Dễ: ${base} điểm · 🔴 Khó: ${base * 2} điểm<br>🌟 Sao may mắn: câu khó, ${base * 4} điểm (mỗi người 1 lần)</p>
+    <p class="tf-ask">Trả lời sai không bị trừ điểm. Hết giờ chưa chọn thì lấy gói Dễ.</p>`;
+  btns[p].forEach((b, i) => {
+    const pk = PACKS[i];
+    b.className = 'ans pack' + (pk.star && G.starUsed[p] ? ' cut' : '');
+    b.querySelector('.t').innerHTML = `${pk.label}<small>${pk.star && G.starUsed[p] ? 'Đã dùng' : `+${base * pk.mult} điểm`}</small>`;
+  });
+}
+function choosePack(idx) {
+  const p = G.turn, pk = PACKS[idx];
+  if (!pk || (pk.star && G.starUsed[p])) return;
+  if (pk.star) G.starUsed[p] = true;
+  cancelAnimationFrame(timerRaf);
+  G.pack = pk;
+  G.roundToken++; // the choice timer stops; the question gets its own timer
+  sfx.click();
+  askQuestion(makeQuestion(G.cat, pk.level, G.used));
+}
+
+function optEls() { return G.mode === 'ast' ? rocks : btns[G.turn]; }
+
+function canHelp(p) { return G && G.phase === 'question' && !G.resolved && G.turn === p && G.helpLeft[p] > 0 && G.mode !== 'tf'; }
+function updateHelpBtns() {
+  if (!G) return;
+  PLAYERS.forEach((p) => { helpBtns[p].disabled = !canHelp(p); helpBtns[p].textContent = G.helpLeft[p] > 0 ? '✂️ Bỏ 1' : '✂️ Đã dùng'; });
+  const fh = $('helpField'), p = G.turn || 'dad';
+  fh.disabled = !canHelp(p); fh.textContent = G.helpLeft[p] > 0 ? '✂️ Bỏ 1' : '✂️ Đã dùng';
+}
 function useHelp(p) {
-  if (!G || G.phase !== 'question' || G.resolved || G.turn !== p || G.helpLeft[p] < 1) return;
-  const wrongIdx = G.q.opts.map((o, i) => i).filter((i) => G.q.opts[i] !== G.q.answer && !btns[p][i].classList.contains('cut'));
+  if (!canHelp(p)) return;
+  const els = optEls();
+  const wrongIdx = G.q.opts.map((o, i) => i).filter((i) => G.q.opts[i] !== G.q.answer && !els[i].classList.contains('cut'));
   if (!wrongIdx.length) return;
   G.helpLeft[p]--; G.stats[p].helps++;
-  btns[p][pick(wrongIdx)].classList.add('cut');
+  els[pick(wrongIdx)].classList.add('cut');
   sfx.cut();
   updateHelpBtns();
 }
@@ -891,6 +1078,7 @@ function setTimerUI(sec, total) {
   $('secs').classList.toggle('hurry', hurry); $('timebar').classList.toggle('hurry', hurry);
 }
 function startTimer(token, total) {
+  cancelAnimationFrame(timerRaf);
   const t0 = performance.now();
   let lastWhole = total;
   setTimerUI(total, total);
@@ -906,53 +1094,131 @@ function startTimer(token, total) {
   timerRaf = requestAnimationFrame(frame);
 }
 
+function recordResult(p, q, result) {
+  const st = G.stats[p];
+  st.total++;
+  G.stageTotal[G.stage][p]++;
+  if (result === 'correct') { st.correct++; st[q.cat]++; G.stageCorrect[G.stage][p]++; }
+  else if (result === 'wrong') st.wrong++;
+  else st.missed++;
+  G.history.push({ turnIdx: G.turnIdx, stage: G.stage, mode: G.mode, turn: p, key: q.key, result });
+}
+function addPoints(p, pts) {
+  G.scores[p] += pts;
+  const host = G.mode === 'ast' ? field : sides[p];
+  const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = `+${pts}`; host.appendChild(plus);
+  renderTrack();
+}
+function shake(el) { el.classList.remove('locked'); void el.offsetWidth; el.classList.add('locked'); }
+function setStatus(text, good) { $('status').textContent = text; $('status').className = `status ${good ? 'good' : 'bad'}`; }
+
 function timeUp(token, total) {
-  if (token !== G.roundToken || G.resolved || G.phase !== 'question') return;
+  if (token !== G.roundToken || G.resolved) return;
+  if (G.phase === 'choose') { choosePack(0); return; }
+  if (G.phase !== 'question') return;
+  const p = G.turn;
   G.resolved = true; G.phase = 'resolved';
   setTimerUI(0, total);
   sfx.timeout();
-  G.stats[G.turn].missed++;
-  G.history.push({ turnIdx: G.turnIdx, stage: G.stage, turn: G.turn, key: G.q.key, result: 'timeout' });
-  revealAnswer();
+  if (G.mode === 'tf') {
+    for (let k = G.tf.results.length; k < TF_PER_TURN; k++) recordResult(p, G.tf.items[k].q, 'timeout');
+    const ok = G.tf.results.filter(Boolean).length;
+    setStatus(`⏰ Hết giờ! ${names[p]} đúng ${ok}/${TF_PER_TURN} câu`, false);
+  } else {
+    recordResult(p, G.q, 'timeout');
+    revealAnswer();
+    if (G.mode === 'ast') field.classList.add('stopped');
+    setStatus(`⏰ Hết giờ! Đáp án: ${G.q.answer}`, false);
+  }
   updateHelpBtns();
-  $('status').textContent = `⏰ Hết giờ! Đáp án: ${G.q.answer}`; $('status').className = 'status bad';
   later(afterTurn, NEXT_DELAY);
 }
 
 function revealAnswer() {
-  btns[G.turn].forEach((b, i) => { if (G.q.opts[i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim'); });
+  optEls().forEach((b, i) => { if (G.q.opts[i] === G.q.answer) b.classList.add('right'); else b.classList.add('dim'); });
 }
 
-/* Single entry point for every answer (touch, mouse, keyboard): only the player whose turn it is, once per turn. */
-function answer(p, idx) {
-  if (!G || G.phase !== 'question' || G.resolved || p !== G.turn) return;
-  if (btns[p][idx].classList.contains('cut')) return;
+/* Single entry point for every press (touch, mouse, keyboard). Only the player whose turn it is counts. */
+function onPress(p, idx) {
+  if (!G || p !== G.turn) return;
+  if (G.phase === 'choose') { choosePack(idx); return; }
+  if (G.phase !== 'question' || G.resolved || G.busy) return;
+  if (G.mode === 'tf') answerTF(idx); else answerQ(idx);
+}
+
+function answerQ(idx) {
+  const p = G.turn, els = optEls(), el = els[idx];
+  if (!el || el.classList.contains('cut')) return;
   G.resolved = true; G.phase = 'resolved';
   cancelAnimationFrame(timerRaf);
-  const chosen = G.q.opts[idx], btn = btns[p][idx];
+  if (G.mode === 'ast') field.classList.add('stopped');
+  const ok = G.q.opts[idx] === G.q.answer;
   revealAnswer();
   updateHelpBtns();
-  if (chosen === G.q.answer) {
-    const pts = STAGES[G.stage].pts[p];
-    G.scores[p] += pts;
-    const st = G.stats[p]; st.correct++; st[G.q.cat]++;
-    G.stageCorrect[G.stage][p]++;
-    G.history.push({ turnIdx: G.turnIdx, stage: G.stage, turn: p, key: G.q.key, result: 'correct' });
+  recordResult(p, G.q, ok ? 'correct' : 'wrong');
+  el.classList.remove('dim');
+  if (ok) {
+    const pts = STAGES[G.stage].pts[p] * (G.pack ? G.pack.mult : 1);
+    addPoints(p, pts);
     sfx.ting();
-    btn.classList.remove('dim'); btn.classList.add('right');
-    sides[p].classList.add('win');
-    const plus = document.createElement('div'); plus.className = 'plus'; plus.textContent = `+${pts}`; sides[p].appendChild(plus);
-    $('status').textContent = `🎉 ${pick(CHEER[p])} +${pts} điểm`; $('status').className = 'status good';
-    renderTrack();
+    el.classList.add('right');
+    if (G.mode === 'ast') shoot(el); else sides[p].classList.add('win');
+    setStatus(`🎉 ${pick(CHEER[p])} +${pts} điểm`, true);
   } else {
-    G.stats[p].wrong++;
-    G.history.push({ turnIdx: G.turnIdx, stage: G.stage, turn: p, key: G.q.key, result: 'wrong' });
     sfx.wrong();
-    btn.classList.remove('dim'); btn.classList.add('wrong');
-    const side = sides[p]; side.classList.remove('locked'); void side.offsetWidth; side.classList.add('locked');
-    $('status').textContent = `${pick(CHEER.miss)} Đáp án: ${G.q.answer}`; $('status').className = 'status bad';
+    el.classList.add('wrong');
+    shake(G.mode === 'ast' ? field : sides[p]);
+    setStatus(`${pick(CHEER.miss)} Đáp án: ${G.q.answer}`, false);
   }
   later(afterTurn, NEXT_DELAY);
+}
+
+function answerTF(idx) {
+  if (idx > 1) return;
+  const p = G.turn, it = G.tf.items[G.tf.i], ok = (idx === 0) === it.truth;
+  G.busy = true;
+  G.tf.results.push(ok);
+  recordResult(p, it.q, ok ? 'correct' : 'wrong');
+  btns[p][idx].classList.add(ok ? 'right' : 'wrong');
+  if (ok) {
+    addPoints(p, STAGES[G.stage].pts[p]);
+    sfx.ting();
+    setStatus(`🎉 ${pick(CHEER[p])} +${STAGES[G.stage].pts[p]} điểm`, true);
+  } else {
+    sfx.wrong();
+    shake(sides[p]);
+    setStatus(it.truth ? 'Chưa đúng! Đáp án đó là đúng.' : `Chưa đúng! Đáp án đúng là: ${it.q.answer}`, false);
+  }
+  const token = G.roundToken;
+  later(() => {
+    if (token !== G.roundToken || G.resolved) return;
+    G.busy = false;
+    sides[p].querySelectorAll('.plus').forEach((n) => n.remove());
+    G.tf.i++;
+    if (G.tf.i >= TF_PER_TURN) {
+      G.resolved = true; G.phase = 'resolved';
+      cancelAnimationFrame(timerRaf);
+      const n = G.tf.results.filter(Boolean).length;
+      setStatus(n === TF_PER_TURN ? `🌟 ${names[p]} đúng cả ${n} câu!` : `${names[p]} đúng ${n}/${TF_PER_TURN} câu`, n > 0);
+      later(afterTurn, NEXT_DELAY);
+      return;
+    }
+    renderTF();
+  }, ok ? TF_FEEDBACK_MS : TF_FEEDBACK_MS + 700);
+}
+
+function shoot(rock) {
+  sfx.laser();
+  const fr = field.getBoundingClientRect(), rr = rock.getBoundingClientRect(), sh = $('shooter'), sr = sh.getBoundingClientRect();
+  const x0 = sr.left + sr.width / 2 - fr.left, y0 = sr.top - fr.top + 8;
+  const x1 = rr.left + rr.width / 2 - fr.left, y1 = rr.top + rr.height / 2 - fr.top;
+  const len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(x1 - x0, y0 - y1) * 180 / Math.PI;
+  sh.style.transform = `translateX(-50%) rotate(${ang - 45}deg)`;
+  const l = document.createElement('div');
+  l.className = 'laser';
+  l.style.cssText = `left:${x0 - 3}px;top:${y0 - len}px;height:${len}px;transform:rotate(${ang}deg)`;
+  field.appendChild(l);
+  later(() => { l.remove(); rock.classList.add('boom'); }, 260);
 }
 
 function afterTurn() {
@@ -964,14 +1230,13 @@ function afterTurn() {
   nextTurn();
 }
 
-function giftFor(stage, correct) {
-  if (correct >= 3) return STAGES[stage].gift;
-  if (correct >= 1) return ['⭐', 'Ngôi sao cố gắng'];
+function giftFor(stage, p) {
+  const c = G.stageCorrect[stage][p], t = G.stageTotal[stage][p] || 1;
+  if (c / t >= 0.75) return STAGES[stage].gift;
+  if (c >= 1) return ['⭐', 'Ngôi sao cố gắng'];
   return ['💪', 'Lời động viên'];
 }
-function awardStageGifts(stage) {
-  PLAYERS.forEach((p) => { G.gifts[p].push(giftFor(stage, G.stageCorrect[stage][p])); });
-}
+function awardStageGifts(stage) { PLAYERS.forEach((p) => { G.gifts[p].push(giftFor(stage, p)); }); }
 
 function showStageBreak(stage) {
   G.phase = 'break';
@@ -979,12 +1244,14 @@ function showStageBreak(stage) {
   $('brkTitle').textContent = `${st.icon} Hoàn thành chặng ${stage + 1}!`;
   $('brkSub').textContent = `${st.name} · Tổng điểm: ${names.dad} ${G.scores.dad}, ${names.kid} ${G.scores.kid}`;
   PLAYERS.forEach((p) => {
-    const K = p === 'dad' ? 'Dad' : 'Kid', c = G.stageCorrect[stage][p], [ge, gn] = G.gifts[p][stage];
-    $(`brk${K}Res`).textContent = `${c}/${ROUNDS_PER_STAGE} câu đúng`;
+    const K = p === 'dad' ? 'Dad' : 'Kid', [ge, gn] = G.gifts[p][stage];
+    $(`brk${K}Res`).textContent = `${G.stageCorrect[stage][p]}/${G.stageTotal[stage][p]} câu đúng`;
     $(`brk${K}Gift`).innerHTML = `<span class="ge">${ge}</span><b>Nhận quà: ${escapeHtml(gn)}</b>`;
     $(`brk${K}Wish`).textContent = pick(STAGE_WISH[p]);
   });
-  $('nextInfo').innerHTML = `<b>${nx.icon} Chặng ${stage + 2}: ${nx.name}</b><span>Câu hỏi khó hơn · Bố ${nx.time.dad} giây, Con ${nx.time.kid} giây · Điểm: Bố ${nx.pts.dad}, Con ${nx.pts.kid}</span>`;
+  $('nextInfo').innerHTML = `<b>${nx.icon} Chặng ${stage + 2}: ${nx.name}</b><span class="how">Cách chơi mới: ${nx.how}</span><span>Câu hỏi khó hơn · Bố ${nx.time.dad} giây, Con ${nx.time.kid} giây</span>`;
+  setStageLook(stage + 1);
+  clearBoard();
   $('stageBreak').hidden = false;
   sfx.gift();
   $('continueBtn').focus({ preventScroll: true });
@@ -1011,11 +1278,20 @@ Object.values(btns).flat().forEach((b) => {
   b.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
-    answer(b.dataset.p, Number(b.dataset.i));
+    onPress(b.dataset.p, Number(b.dataset.i));
   });
-  b.addEventListener('click', (e) => { if (e.detail === 0) answer(b.dataset.p, Number(b.dataset.i)); });
+  b.addEventListener('click', (e) => { if (e.detail === 0) onPress(b.dataset.p, Number(b.dataset.i)); });
+});
+rocks.forEach((r) => {
+  r.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (G) onPress(G.turn, Number(r.dataset.i));
+  });
+  r.addEventListener('click', (e) => { if (e.detail === 0 && G) onPress(G.turn, Number(r.dataset.i)); });
 });
 Object.values(helpBtns).forEach((b) => b.addEventListener('click', () => useHelp(b.dataset.p)));
+$('helpField').addEventListener('click', () => { if (G) useHelp(G.turn); });
 const KEYMAP = { KeyA: ['dad', 0], KeyS: ['dad', 1], KeyD: ['dad', 2], ArrowLeft: ['kid', 0], ArrowDown: ['kid', 1], ArrowRight: ['kid', 2] };
 document.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Enter') startGame(); return; }
@@ -1027,7 +1303,7 @@ document.addEventListener('keydown', (e) => {
   if (!m) return;
   e.preventDefault();
   if (e.repeat) return;
-  answer(m[0], m[1]);
+  onPress(m[0], m[1]);
 });
 
 function setSound(on) {
@@ -1047,14 +1323,14 @@ $('homeBtn').addEventListener('click', () => { resetGame(); show('start'); });
 /* ================= END ================= */
 function titles() {
   const d = G.stats.dad, k = G.stats.kid;
-  const kid = k.correct >= 12 ? ['Siêu Trí Tuệ Nhí 🧠', 'Trả lời đúng gần hết các câu!']
-    : k.reflex >= 3 ? ['Tia Chớp Nhanh Tay ⚡', 'Mắt tinh, tay nhanh như tên lửa.']
-    : k.image >= 3 ? ['Đôi Mắt Tinh Tường 👀', 'Nhìn hình là đoán ra ngay.']
-    : k.know >= 3 ? ['Nhà Bác Học Nhí 🔬', 'Biết nhiều điều thú vị.']
-    : k.math >= 3 ? ['Thần Đồng Toán Nhẩm 🔢', 'Tính nhẩm siêu tốc.']
+  const rk = k.correct / Math.max(1, k.total), rd = d.correct / Math.max(1, d.total);
+  const kid = rk >= 0.75 ? ['Siêu Trí Tuệ Nhí 🧠', 'Trả lời đúng gần hết các câu!']
+    : k.image >= 4 ? ['Đôi Mắt Tinh Tường 👀', 'Nhìn hình là đoán ra ngay.']
+    : k.know >= 4 ? ['Nhà Bác Học Nhí 🔬', 'Biết nhiều điều thú vị.']
+    : k.math >= 4 ? ['Thần Đồng Toán Nhẩm 🔢', 'Tính nhẩm siêu tốc.']
     : ['Phi Hành Gia Dũng Cảm 🌟', 'Không bỏ cuộc đến vòng cuối.'];
-  const dad = d.correct >= 12 ? ['Thuyền Trưởng Thông Thái 🧭', 'Dẫn đường cả con tàu.']
-    : d.reflex >= 3 ? ['Ông Bố Siêu Phản Xạ 🦅', 'Nhanh tay không kém ai.']
+  const dad = rd >= 0.75 ? ['Thuyền Trưởng Thông Thái 🧭', 'Dẫn đường cả con tàu.']
+    : d.reflex >= 1 && rd >= 0.5 ? ['Ông Bố Siêu Phản Xạ 🦅', 'Nhanh tay không kém ai.']
     : ['Ông Bố Kiên Nhẫn 🧘', 'Luôn nhường con tỏa sáng.'];
   return { kid, dad };
 }
@@ -1062,11 +1338,12 @@ function endGame() {
   G.phase = 'over';
   clearTimers();
   $('stageBreak').hidden = true;
+  setStageLook(null);
   const { dad, kid } = G.scores;
   const t = titles();
-  const per = STAGES.length * ROUNDS_PER_STAGE;
   $('fDadScore').textContent = dad; $('fKidScore').textContent = kid;
-  $('fDadStat').textContent = `${G.stats.dad.correct}/${per} câu đúng`; $('fKidStat').textContent = `${G.stats.kid.correct}/${per} câu đúng`;
+  $('fDadStat').textContent = `${G.stats.dad.correct}/${G.stats.dad.total} câu đúng`;
+  $('fKidStat').textContent = `${G.stats.kid.correct}/${G.stats.kid.total} câu đúng`;
   $('fDadShelf').textContent = G.gifts.dad.map((g) => g[0]).join('');
   $('fKidShelf').textContent = G.gifts.kid.map((g) => g[0]).join('');
   $('fDadTitle').textContent = t.dad[0]; $('fDadDesc').textContent = t.dad[1];
@@ -1078,7 +1355,7 @@ function endGame() {
   const rg = $('realGiftTxt');
   rg.hidden = !realGift;
   rg.innerHTML = `🎁 Phần thưởng cho ${escapeHtml(winners)}: <b>${escapeHtml(realGift)}</b>`;
-  $('wishFinal').textContent = `Chúc mừng ${names.kid} đã hoàn thành 4 chặng vũ trụ với ${G.stats.kid.correct} câu trả lời đúng! Cảm ơn ${names.dad} đã cùng con bay suốt chuyến. Hẹn gặp lại ở chuyến bay sau nhé!`;
+  $('wishFinal').textContent = `Chúc mừng ${names.kid} đã bay qua cả 4 chặng vũ trụ với ${G.stats.kid.correct} câu trả lời đúng! Cảm ơn ${names.dad} đã cùng con bay suốt chuyến. Hẹn gặp lại ở chuyến bay sau nhé!`;
   show('result');
   sfx.victory();
   startFx();
@@ -1123,13 +1400,21 @@ show('start');
 
 // Read-only hooks for automated QA.
 window.__spaceDuel = {
-  state: () => G && { phase: G.phase, stage: G.stage, roundInStage: G.roundInStage, turn: G.turn, turnIdx: G.turnIdx, scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, helpLeft: { ...G.helpLeft }, gifts: JSON.parse(JSON.stringify(G.gifts)), history: G.history.slice(), q: G.q && G.q.opts && { key: G.q.key, cat: G.q.cat, level: G.q.level, answer: G.q.answer, opts: G.q.opts.slice() } },
-  audioState: () => actx ? actx.state : 'none',
+  state: () => G && {
+    phase: G.phase, stage: G.stage, mode: G.mode, roundInStage: G.roundInStage, turn: G.turn, turnIdx: G.turnIdx, busy: G.busy,
+    scores: { ...G.scores }, used: [...G.used], resolved: G.resolved, helpLeft: { ...G.helpLeft }, starUsed: { ...G.starUsed },
+    gifts: JSON.parse(JSON.stringify(G.gifts)), history: G.history.slice(), stageTotal: JSON.parse(JSON.stringify(G.stageTotal)),
+    pack: G.pack && G.pack.label,
+    tf: G.tf && { i: G.tf.i, truth: G.tf.items[G.tf.i] ? G.tf.items[G.tf.i].truth : null },
+    q: G.q && G.q.opts && { key: G.q.key, cat: G.q.cat, level: G.q.level, answer: G.q.answer, opts: G.q.opts.slice() },
+  },
+  audioState: () => (actx ? actx.state : 'none'),
   bank: { KNOW, RIDDLES },
   sample: (cat, level, n) => { const out = []; for (let i = 0; i < n; i++) { const q = makeQuestion(cat, level, new Set()); out.push({ key: q.key, tag: q.tag, html: q.html, answer: q.answer, options: q.options }); } return out; },
-  fullPlan: () => { const used = new Set(); return buildPlan().map((c, i) => { const q = makeQuestion(c, Math.floor(i / TURNS_PER_STAGE) + 1, used); return q.key; }); },
+  statements: (n) => { const out = []; for (let i = 0; i < n; i++) { const s = makeStatement(2, new Set()); out.push({ key: s.q.key, answer: s.q.answer, proposed: s.proposed, truth: s.truth, html: statementHtml(s) }); } return out; },
 };
 })();
 </script>
+
 
 </body></html>
